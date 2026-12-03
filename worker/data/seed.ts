@@ -64,9 +64,9 @@ export async function seedViewer(
     },
     {
       id: crypto.randomUUID(),
-      name: 'Housing',
+      name: 'Household',
       limit: 4_500_000,
-      ...defaultCategoryAppearances.Housing,
+      ...defaultCategoryAppearances.Household,
     },
     {
       id: crypto.randomUUID(),
@@ -79,6 +79,12 @@ export async function seedViewer(
       name: 'Leisure',
       limit: null,
       ...defaultCategoryAppearances.Leisure,
+    },
+    {
+      id: crypto.randomUUID(),
+      name: 'Services',
+      limit: null,
+      ...defaultCategoryAppearances.Services,
     },
   ];
   const tripCategories: SeedCategory[] = [
