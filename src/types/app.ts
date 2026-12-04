@@ -116,35 +116,33 @@ export type YearCategoryTotal = {
   spent: Money;
 };
 
-export type YearMonthAnalysis = {
+type YearSpendingBreakdown = {
+  hasRecurringActivity: boolean;
+  planned: Money;
+  monthlySpent: Money;
+  standaloneSpent: Money;
+  standalonePaid: Money;
+  standaloneRefunded: Money;
+  recurringCategories: YearCategoryTotal[];
+  standaloneCategories: YearCategoryTotal[];
+};
+
+export type YearMonthAnalysis = YearSpendingBreakdown & {
   month: number;
   periodStart: string;
-  planned: Money;
-  monthlySpent: Money;
-  tripSpent: Money;
-  totalSpent: Money;
-  categories: YearCategoryTotal[];
 };
 
-export type YearCurrencyAnalysis = {
+export type YearCurrencyAnalysis = YearSpendingBreakdown & {
   currency: string;
-  planned: Money;
-  monthlySpent: Money;
-  tripSpent: Money;
-  totalSpent: Money;
-  remaining: Money;
-  overspent: Money;
   months: YearMonthAnalysis[];
-  categories: YearCategoryTotal[];
 };
 
-export type YearTripAnalysis = {
+export type YearStandaloneBudgetAnalysis = {
   id: string;
   name: string;
   currency: string;
   startDate: string;
   endDate: string | null;
-  status: 'ACTIVE' | 'ARCHIVED';
   planned: Money;
   grossSpent: Money;
   refunded: Money;
@@ -152,7 +150,6 @@ export type YearTripAnalysis = {
   remaining: Money;
   overspent: Money;
   isOverBudget: boolean;
-  cashFlowInYear: Money;
 };
 
 export type YearAnalysis = {
@@ -161,5 +158,5 @@ export type YearAnalysis = {
   monthsIncluded: number;
   availableYears: number[];
   currencies: YearCurrencyAnalysis[];
-  trips: YearTripAnalysis[];
+  standaloneBudgets: YearStandaloneBudgetAnalysis[];
 };

@@ -760,7 +760,7 @@ test('moves edited expenses between monthly periods and pages the ledger', async
   }
 });
 
-test('builds yearly monthly and trip analysis without losing advance bookings', async ({
+test('separates recurring and standalone analysis without losing advance payments', async ({
   playwright,
 }) => {
   const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
@@ -777,7 +777,7 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
       endDate: string | null,
     ) => {
       const result = await graphql<{
-        createBudget: { id: string; categories: { id: string }[] };
+        createBudget: { id: string; categories: { id: string; name: string }[] };
       }>(
         api,
         `
@@ -786,6 +786,7 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
               id
               categories {
                 id
+                name
               }
             }
           }
@@ -819,6 +820,7 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
         },
       );
       expect(result.errors).toBeUndefined();
+      return result.data!.addExpense.id;
     };
 
     const monthly = await createBudget(
@@ -828,23 +830,32 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
       '2030-01-01',
       null,
     );
-    const trip = await createBudget(
-      `Analysis trip ${crypto.randomUUID()}`,
+    const standalone = await createBudget(
+      `Renovation ${crypto.randomUUID()}`,
       'TEMPORARY',
       '50000',
       '2030-03-10',
       '2030-03-20',
     );
 
-    await addExpense(
-      monthly.id,
-      monthly.categories[0].id,
-      'January groceries',
-      '1000',
-      '2030-01-08',
+    const recurringFood = monthly.categories.find((category) => category.name === 'Food')!;
+    const standaloneFood = standalone.categories.find((category) => category.name === 'Food')!;
+    await addExpense(monthly.id, recurringFood.id, 'January groceries', '1000', '2030-01-08');
+    await addExpense(standalone.id, standaloneFood.id, 'Advance deposit', '3000', '2029-12-12');
+    await addExpense(standalone.id, standaloneFood.id, 'Food for crew', '4000', '2030-03-12');
+    const refundedExpenseId = await addExpense(
+      standalone.id,
+      standaloneFood.id,
+      'Refunded deposit',
+      '2000',
+      '2025-02-10',
     );
-    await addExpense(trip.id, trip.categories[0].id, 'Advance flight', '3000', '2029-12-12');
-    await addExpense(trip.id, trip.categories[0].id, 'Hotel', '4000', '2030-03-12');
+    const refund = await graphql(
+      api,
+      'mutation RefundAnalysisExpense($input: CreateRefundInput!) { createRefund(input: $input) { id } }',
+      { input: { expenseId: refundedExpenseId, kind: 'FULL', refundDate: '2025-03-10' } },
+    );
+    expect(refund.errors).toBeUndefined();
 
     const report = await graphql<{
       yearAnalysis: {
@@ -888,6 +899,24 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
               totalSpent {
                 minor
               }
+              categories {
+                name
+                spent {
+                  minor
+                }
+              }
+              recurringCategories {
+                name
+                spent {
+                  minor
+                }
+              }
+              standaloneCategories {
+                name
+                spent {
+                  minor
+                }
+              }
               months {
                 month
                 planned {
@@ -898,6 +927,18 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
                 }
                 tripSpent {
                   minor
+                }
+                recurringCategories {
+                  name
+                  spent {
+                    minor
+                  }
+                }
+                standaloneCategories {
+                  name
+                  spent {
+                    minor
+                  }
                 }
               }
             }
@@ -923,7 +964,16 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
     expect(sgd.monthlySpent.minor).toBe('1000');
     expect(sgd.tripSpent.minor).toBe('4000');
     expect(sgd.totalSpent.minor).toBe('5000');
+    expect(sgd).toMatchObject({
+      categories: [{ name: 'Food', spent: { minor: '5000' } }],
+      recurringCategories: [{ name: 'Food', spent: { minor: '1000' } }],
+      standaloneCategories: [{ name: 'Food', spent: { minor: '4000' } }],
+    });
     expect(sgd.months).toHaveLength(12);
+    expect(sgd.months[0]).toMatchObject({
+      recurringCategories: [{ name: 'Food', spent: { minor: '1000' } }],
+      standaloneCategories: [],
+    });
     expect(sgd.months[1]).toMatchObject({
       month: 2,
       planned: { minor: '100000' },
@@ -931,40 +981,62 @@ test('builds yearly monthly and trip analysis without losing advance bookings', 
       tripSpent: { minor: '0' },
     });
     expect(report.data?.yearAnalysis.trips).toContainEqual({
-      id: trip.id,
+      id: standalone.id,
       spent: { minor: '7000' },
       cashFlowInYear: { minor: '4000' },
     });
 
+    const periodQuery = `
+      query StandalonePeriodAnalysis($year: Int!) {
+        yearAnalysis(year: $year) {
+          currencies {
+            currency
+            tripSpent { minor }
+            standalonePaid { minor }
+            standaloneRefunded { minor }
+            months {
+              standalonePaid { minor }
+              standaloneRefunded { minor }
+            }
+          }
+          trips { id }
+        }
+      }
+    `;
     const bookingYear = await graphql<{
       yearAnalysis: {
         currencies: { currency: string; tripSpent: { minor: string } }[];
         trips: { id: string }[];
       };
-    }>(
-      api,
-      `
-        query BookingYearAnalysis($year: Int!) {
-          yearAnalysis(year: $year) {
-            currencies {
-              currency
-              tripSpent {
-                minor
-              }
-            }
-            trips {
-              id
-            }
-          }
-        }
-      `,
-      { year: 2029 },
-    );
+    }>(api, periodQuery, { year: 2029 });
     const bookingCurrency = bookingYear.data!.yearAnalysis.currencies.find(
       (item) => item.currency === 'SGD',
     );
     expect(bookingCurrency?.tripSpent.minor).toBe('3000');
-    expect(bookingYear.data?.yearAnalysis.trips.some((item) => item.id === trip.id)).toBe(false);
+    expect(bookingYear.data?.yearAnalysis.trips.some((item) => item.id === standalone.id)).toBe(
+      false,
+    );
+
+    const refundYear = await graphql<{
+      yearAnalysis: { currencies: { currency: string; months: unknown[] }[] };
+    }>(api, periodQuery, { year: 2025 });
+    expect(refundYear.errors).toBeUndefined();
+    const refundCurrency = refundYear.data!.yearAnalysis.currencies.find(
+      (item) => item.currency === 'SGD',
+    )!;
+    expect(refundCurrency).toMatchObject({
+      tripSpent: { minor: '0' },
+      standalonePaid: { minor: '2000' },
+      standaloneRefunded: { minor: '2000' },
+    });
+    expect(refundCurrency.months[1]).toMatchObject({
+      standalonePaid: { minor: '2000' },
+      standaloneRefunded: { minor: '0' },
+    });
+    expect(refundCurrency.months[2]).toMatchObject({
+      standalonePaid: { minor: '0' },
+      standaloneRefunded: { minor: '2000' },
+    });
   } finally {
     await api.dispose();
   }

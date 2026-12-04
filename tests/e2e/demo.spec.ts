@@ -38,7 +38,36 @@ test('opens the isolated demo and reaches the primary budgeting flow', async ({ 
 
   await page.getByRole('link', { name: 'Analysis', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Complete trip totals' })).toBeVisible();
+  const recurringTab = page.getByRole('tab', { name: 'Recurring budgets' });
+  const standaloneTab = page.getByRole('tab', { name: 'Standalone budgets' });
+  await expect(recurringTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Top recurring categories' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Full budget totals' })).toBeHidden();
+
+  const period = page.getByRole('combobox', { name: 'Period', exact: true });
+  const currentMonth = String((await period.locator('option').count()) - 1);
+  await period.selectOption(currentMonth);
+
+  await recurringTab.press('ArrowRight');
+  await expect(standaloneTab).toBeFocused();
+  await expect(standaloneTab).toHaveAttribute('aria-selected', 'true');
+  await expect(period).toHaveValue(currentMonth);
+  const standalonePanel = page.getByRole('tabpanel', { name: 'Standalone budgets' });
+  await expect(
+    standalonePanel.getByRole('heading', { name: 'Top standalone categories' }),
+  ).toBeVisible();
+  await expect(standalonePanel.getByRole('heading', { name: 'Full budget totals' })).toBeVisible();
+  await expect(standalonePanel.getByRole('table').getByRole('row')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Top recurring categories' })).toBeHidden();
+
+  const now = new Date();
+  const journeyStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 12));
+  await page
+    .getByRole('combobox', { name: 'Year', exact: true })
+    .selectOption(String(journeyStart.getUTCFullYear()));
+  await expect(standalonePanel.getByRole('link', { name: 'Open Japan journey' })).toBeVisible();
+  await period.selectOption('1');
+  await expect(standalonePanel.getByRole('link', { name: 'Open Japan journey' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Budgets', exact: true }).first().click();
 

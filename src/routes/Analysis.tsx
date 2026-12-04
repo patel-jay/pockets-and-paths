@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowUpRight, CalendarRange, Plane, WalletCards } from 'lucide-react';
+import { useState, type KeyboardEvent } from 'react';
+import { ArrowUpRight, CalendarRange, WalletCards } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   Bar,
@@ -15,7 +15,29 @@ import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState';
 import { PageHeader } from '../components/PageHeader';
 import { currencyFractionDigits, formatBudgetPeriod, formatMoney } from '../lib/money';
 import { useProfile, useYearAnalysis } from '../lib/queries';
-import type { Money, YearCurrencyAnalysis, YearMonthAnalysis } from '../types/app';
+import type { YearCurrencyAnalysis, YearStandaloneBudgetAnalysis } from '../types/app';
+
+const budgetTabs = [
+  { id: 'recurring', label: 'Recurring budgets' },
+  { id: 'standalone', label: 'Standalone budgets' },
+] as const;
+
+type BudgetTab = (typeof budgetTabs)[number]['id'];
+
+const recurringBars = [
+  { key: 'planned', label: 'Planned', color: '#a9bbb4' },
+  { key: 'monthlySpent', label: 'Net spending', color: '#2e7064' },
+] as const;
+
+const standaloneBars = [
+  { key: 'standalonePaid', label: 'Payments', color: '#2e7064' },
+  { key: 'standaloneRefunded', label: 'Refunds', color: '#e8795d' },
+] as const;
+
+const standaloneColumns = [
+  ...standaloneBars,
+  { key: 'standaloneSpent', label: 'Net spending' },
+] as const;
 
 function monthLabel(periodStart: string, locale: string, style: 'short' | 'long' = 'short') {
   return new Intl.DateTimeFormat(locale, { month: style, timeZone: 'UTC' }).format(
@@ -41,64 +63,65 @@ function ReportMetric({ label, value, tone }: { label: string; value: string; to
   );
 }
 
-function amountForView(
-  currency: YearCurrencyAnalysis,
-  month: YearMonthAnalysis | undefined,
-  field: 'planned' | 'monthlySpent' | 'tripSpent' | 'totalSpent',
-): Money {
-  return month?.[field] ?? currency[field];
+function reportPeriod(currency: YearCurrencyAnalysis, selectedMonth: number) {
+  return currency.months.find((month) => month.month === selectedMonth) ?? currency;
 }
 
 export function AnalysisPage() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getUTCFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [selectedMonth, setSelectedMonth] = useState(0);
+  const [activeTab, setActiveTab] = useState<BudgetTab>('recurring');
   const query = useYearAnalysis(selectedYear);
   const profileQuery = useProfile();
   const locale = profileQuery.data?.profile.locale ?? 'en-IN';
 
-  const analysis = query.data?.yearAnalysis;
-  const viewLabel = selectedMonth
-    ? analysis?.currencies[0]?.months.find((month) => month.month === selectedMonth)
-      ? monthLabel(
-          analysis.currencies[0].months.find((month) => month.month === selectedMonth)!.periodStart,
-          locale,
-          'long',
-        )
-      : 'Selected month'
-    : analysis?.isCurrentYear
-      ? 'Year to date'
-      : 'Full year';
+  function handleTabKey(event: KeyboardEvent<HTMLDivElement>) {
+    const tabIndex = budgetTabs.findIndex((tab) => tab.id === activeTab);
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextIndex = (tabIndex + budgetTabs.length - 1) % budgetTabs.length;
+        break;
+      case 'ArrowRight':
+        nextIndex = (tabIndex + 1) % budgetTabs.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = budgetTabs.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setActiveTab(budgetTabs[nextIndex].id);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+  }
 
-  const yearOptions = analysis?.availableYears ?? [selectedYear];
-  const monthOptions = analysis?.currencies[0]?.months ?? [];
-
-  if (query.isLoading) return <LoadingState label="Building your yearly analysis…" />;
+  if (query.isLoading) return <LoadingState label="Loading yearly analysis…" />;
   if (query.isError)
     return <ErrorState message={query.error.message} retry={() => query.refetch()} />;
+
+  const analysis = query.data?.yearAnalysis;
   if (!analysis) return null;
+
+  const yearLabel = analysis.isCurrentYear ? 'Year to date' : 'Full year';
+  const monthLabels = Array.from({ length: analysis.monthsIncluded }, (_, index) =>
+    monthLabel(`${selectedYear}-${String(index + 1).padStart(2, '0')}-01`, locale, 'long'),
+  );
 
   return (
     <>
-      <PageHeader
-        eyebrow="Patterns over time"
-        title="Yearly analysis"
-        copy="Compare monthly plans with actual spending, follow calendar-year cash flow, and review complete trip totals without mixing currencies."
-      />
+      <PageHeader eyebrow="Patterns over time" title="Yearly analysis" />
 
       <section className="analysis-toolbar" aria-label="Analysis period">
         <div className="analysis-toolbar__intro">
           <CalendarRange size={20} aria-hidden="true" />
-          <div>
-            <strong>
-              {selectedYear} · {viewLabel}
-            </strong>
-            <span>
-              {analysis.isCurrentYear
-                ? `Includes January through ${monthLabel(`${selectedYear}-${String(analysis.monthsIncluded).padStart(2, '0')}-01`, locale, 'long')}.`
-                : 'Includes all twelve calendar months.'}
-            </span>
-          </div>
+          <strong>
+            {selectedYear} · {monthLabels[selectedMonth - 1] ?? yearLabel}
+          </strong>
         </div>
         <label>
           <span>Year</span>
@@ -109,168 +132,159 @@ export function AnalysisPage() {
               setSelectedMonth(0);
             }}
           >
-            {yearOptions.map((year) => (
+            {analysis.availableYears.map((year) => (
               <option key={year} value={year}>
                 {year}
-                {year === currentYear ? ' · YTD' : ''}
               </option>
             ))}
           </select>
         </label>
         <label>
-          <span>View</span>
+          <span>Period</span>
           <select
             value={selectedMonth}
             onChange={(event) => setSelectedMonth(Number(event.target.value))}
           >
-            <option value={0}>{analysis.isCurrentYear ? 'Year to date' : 'Full year'}</option>
-            {monthOptions.map((month) => (
-              <option key={month.month} value={month.month}>
-                {monthLabel(month.periodStart, locale, 'long')}
+            <option value={0}>{yearLabel}</option>
+            {monthLabels.map((label, index) => (
+              <option key={index} value={index + 1}>
+                {label}
               </option>
             ))}
           </select>
         </label>
       </section>
 
-      <aside className="analysis-note">
-        <WalletCards size={19} aria-hidden="true" />
-        <p>
-          <strong>Two useful lenses:</strong> cash flow follows each expense date, while the trip
-          section compares each trip’s complete budget with all of its spending—including advance
-          bookings made in another year.
-        </p>
-      </aside>
+      <div
+        className="analysis-tabs"
+        role="tablist"
+        aria-label="Budget type"
+        onKeyDown={handleTabKey}
+      >
+        {budgetTabs.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`analysis-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-controls={`analysis-panel-${id}`}
+            aria-selected={activeTab === id}
+            tabIndex={activeTab === id ? 0 : -1}
+            onClick={() => setActiveTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {analysis.currencies.length === 0 ? (
-        <EmptyState
-          title={`No activity recorded for ${selectedYear}`}
-          copy="Add a monthly plan, trip, or expense to start building this report."
-        />
-      ) : (
-        <div className="analysis-currencies">
-          {analysis.currencies.map((currency) => (
-            <CurrencyReport
-              key={currency.currency}
-              currency={currency}
-              locale={locale}
-              selectedMonth={selectedMonth}
-              viewLabel={viewLabel}
-            />
-          ))}
+      {budgetTabs.map(({ id }) => (
+        <div
+          key={id}
+          id={`analysis-panel-${id}`}
+          role="tabpanel"
+          aria-labelledby={`analysis-tab-${id}`}
+          tabIndex={0}
+          hidden={activeTab !== id}
+        >
+          {activeTab === id && (
+            <>
+              <PeriodReports
+                currencies={analysis.currencies}
+                tab={id}
+                locale={locale}
+                selectedMonth={selectedMonth}
+              />
+              {id === 'standalone' && (
+                <FullBudgetTotals
+                  budgets={analysis.standaloneBudgets}
+                  year={selectedYear}
+                  locale={locale}
+                />
+              )}
+            </>
+          )}
         </div>
-      )}
-
-      <section className="analysis-trips" aria-labelledby="trip-analysis-title">
-        <div className="section-heading analysis-section-heading">
-          <div>
-            <p className="eyebrow">Trips starting in {selectedYear}</p>
-            <h2 id="trip-analysis-title">Complete trip totals</h2>
-          </div>
-          <span className="section-count">
-            {analysis.trips.length} {analysis.trips.length === 1 ? 'trip' : 'trips'}
-          </span>
-        </div>
-        <p className="analysis-section-copy">
-          These totals use the amount already stored in each trip’s reporting currency. Calendar
-          cash flow shows payments minus refunds received during {selectedYear}.
-        </p>
-        {analysis.trips.length === 0 ? (
-          <EmptyState
-            title="No trips started in this year"
-            copy="Trip spending can still appear in the cash-flow chart when a trip starts in a different year."
-          />
-        ) : (
-          <div className="analysis-trip-grid">
-            {analysis.trips.map((trip) => (
-              <article
-                className={`analysis-trip${trip.isOverBudget ? ' analysis-trip--over' : ''}`}
-                key={trip.id}
-              >
-                <header>
-                  <span className="analysis-trip__icon">
-                    <Plane size={18} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3>{trip.name}</h3>
-                    <p>
-                      {formatBudgetPeriod(trip.startDate, trip.endDate, 'TEMPORARY', locale)} ·{' '}
-                      {trip.currency}
-                    </p>
-                  </div>
-                  <Link to={`/budgets/${trip.id}`} aria-label={`Open ${trip.name}`}>
-                    <ArrowUpRight size={18} />
-                  </Link>
-                </header>
-                <dl>
-                  <div>
-                    <dt>Trip budget</dt>
-                    <dd>{formatMoney(trip.planned.minor, trip.currency, locale)}</dd>
-                  </div>
-                  <div>
-                    <dt>Gross spending</dt>
-                    <dd>{formatMoney(trip.grossSpent.minor, trip.currency, locale)}</dd>
-                  </div>
-                  <div>
-                    <dt>Refunded</dt>
-                    <dd>{formatMoney(trip.refunded.minor, trip.currency, locale)}</dd>
-                  </div>
-                  <div>
-                    <dt>Net trip spending</dt>
-                    <dd>{formatMoney(trip.spent.minor, trip.currency, locale)}</dd>
-                  </div>
-                  <div>
-                    <dt>Net cash flow in {selectedYear}</dt>
-                    <dd>{formatMoney(trip.cashFlowInYear.minor, trip.currency, locale)}</dd>
-                  </div>
-                  <div>
-                    <dt>{trip.isOverBudget ? 'Over budget' : 'Remaining'}</dt>
-                    <dd className={trip.isOverBudget ? 'status-over' : ''}>
-                      {formatMoney(
-                        trip.isOverBudget ? trip.overspent.minor : trip.remaining.minor,
-                        trip.currency,
-                        locale,
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      ))}
     </>
+  );
+}
+
+function PeriodReports({
+  currencies,
+  tab,
+  locale,
+  selectedMonth,
+}: {
+  currencies: YearCurrencyAnalysis[];
+  tab: BudgetTab;
+  locale: string;
+  selectedMonth: number;
+}) {
+  const reports = currencies.filter((currency) => {
+    const period = reportPeriod(currency, selectedMonth);
+    return tab === 'recurring'
+      ? period.hasRecurringActivity
+      : Number(period.standalonePaid.minor) > 0 || Number(period.standaloneRefunded.minor) > 0;
+  });
+
+  if (reports.length === 0) {
+    return tab === 'recurring' ? (
+      <EmptyState
+        title="No recurring budget activity in this period"
+        copy="Choose a different period or add a recurring budget to start tracking your spending."
+      />
+    ) : (
+      <EmptyState
+        title="No standalone payments or refunds in this period"
+        copy="Choose a different period to see when payments or refunds were recorded."
+      />
+    );
+  }
+
+  return (
+    <div className="analysis-currencies">
+      {reports.map((currency) => (
+        <CurrencyReport
+          key={currency.currency}
+          currency={currency}
+          tab={tab}
+          locale={locale}
+          selectedMonth={selectedMonth}
+        />
+      ))}
+    </div>
   );
 }
 
 function CurrencyReport({
   currency,
+  tab,
   locale,
   selectedMonth,
-  viewLabel,
 }: {
   currency: YearCurrencyAnalysis;
+  tab: BudgetTab;
   locale: string;
   selectedMonth: number;
-  viewLabel: string;
 }) {
-  const selected = currency.months.find((month) => month.month === selectedMonth);
-  const planned = amountForView(currency, selected, 'planned');
-  const monthlySpent = amountForView(currency, selected, 'monthlySpent');
-  const tripSpent = amountForView(currency, selected, 'tripSpent');
-  const totalSpent = amountForView(currency, selected, 'totalSpent');
-  const remainingMinor = Math.max(
-    Number(planned.minor) - Math.max(Number(monthlySpent.minor), 0),
-    0,
-  );
-  const overspentMinor = Math.max(Number(monthlySpent.minor) - Number(planned.minor), 0);
-  const categories = selected?.categories ?? currency.categories;
-  const visibleMonths = selected ? [selected] : currency.months;
+  const isRecurring = tab === 'recurring';
+  const period = reportPeriod(currency, selectedMonth);
+  const format = (minor: string | number) => formatMoney(minor, currency.currency, locale);
+  const planned = Number(period.planned.minor);
+  const spent = Number(period.monthlySpent.minor);
+  const isOverBudget = spent > planned;
+  const categories = isRecurring ? period.recurringCategories : period.standaloneCategories;
+  const visibleMonths = selectedMonth
+    ? currency.months.filter((month) => month.month === selectedMonth)
+    : currency.months;
+  const bars = isRecurring ? recurringBars : standaloneBars;
+  const columns = isRecurring ? recurringBars : standaloneColumns;
   const chartData = visibleMonths.map((month) => ({
     name: monthLabel(month.periodStart, locale),
-    Planned: Number(month.planned.minor),
-    Monthly: Number(month.monthlySpent.minor),
-    Trips: Number(month.tripSpent.minor),
+    planned: Number(month.planned.minor),
+    monthlySpent: Number(month.monthlySpent.minor),
+    standalonePaid: Number(month.standalonePaid.minor),
+    standaloneRefunded: Number(month.standaloneRefunded.minor),
   }));
 
   return (
@@ -278,47 +292,40 @@ function CurrencyReport({
       <header className="analysis-report__header">
         <div>
           <span>{currency.currency}</span>
-          <h2>{viewLabel} cash flow</h2>
+          <h2>{isRecurring ? 'Plan vs. spending' : 'Spending in this period'}</h2>
         </div>
-        <p>
-          Monthly plan comparisons exclude trip budgets so their different time spans stay clear.
-        </p>
+        <p>Net spending is payments made minus refunds received in the selected period.</p>
       </header>
 
       <div className="analysis-metrics">
-        <ReportMetric
-          label="Monthly plan"
-          value={formatMoney(planned.minor, currency.currency, locale)}
-        />
-        <ReportMetric
-          label="Monthly cash flow"
-          value={formatMoney(monthlySpent.minor, currency.currency, locale)}
-        />
-        <ReportMetric
-          label={overspentMinor > 0 ? 'Monthly overspend' : 'Monthly remaining'}
-          value={formatMoney(
-            overspentMinor > 0 ? overspentMinor : remainingMinor,
-            currency.currency,
-            locale,
-          )}
-          tone={overspentMinor > 0 ? 'danger' : 'positive'}
-        />
-        <ReportMetric
-          label="Trip cash flow"
-          value={formatMoney(tripSpent.minor, currency.currency, locale)}
-          tone="trip"
-        />
-        <ReportMetric
-          label="Total cash flow"
-          value={formatMoney(totalSpent.minor, currency.currency, locale)}
-          tone="total"
-        />
+        {isRecurring ? (
+          <>
+            <ReportMetric label="Planned" value={format(planned)} />
+            <ReportMetric label="Net spending" value={format(spent)} />
+            <ReportMetric
+              label={isOverBudget ? 'Over budget' : 'Remaining'}
+              value={format(isOverBudget ? spent - planned : planned - Math.max(spent, 0))}
+              tone={isOverBudget ? 'danger' : 'positive'}
+            />
+          </>
+        ) : (
+          <>
+            <ReportMetric label="Payments" value={format(period.standalonePaid.minor)} />
+            <ReportMetric label="Refunds" value={format(period.standaloneRefunded.minor)} />
+            <ReportMetric label="Net spending" value={format(period.standaloneSpent.minor)} />
+          </>
+        )}
       </div>
 
       <div className="analysis-report__body">
-        <div className="analysis-chart" aria-label={`${currency.currency} monthly spending chart`}>
+        <div className="analysis-chart">
           <ResponsiveContainer width="100%" height={310}>
-            <BarChart data={chartData} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
+            <BarChart
+              data={chartData}
+              title={`${currency.currency} ${isRecurring ? 'recurring budget' : 'standalone budget'} chart`}
+              maxBarSize={36}
+              margin={{ top: 10, right: 8, bottom: 0, left: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="#dddcd4" />
               <XAxis
                 dataKey="name"
@@ -335,66 +342,143 @@ function CurrencyReport({
               />
               <Tooltip
                 cursor={{ fill: 'rgba(207, 225, 215, 0.28)' }}
-                formatter={(value) => formatMoney(String(value), currency.currency, locale)}
+                formatter={(value) => format(String(value))}
               />
               <Legend iconType="circle" iconSize={8} />
-              <Bar dataKey="Planned" fill="#a9bbb4" radius={[5, 5, 0, 0]} />
-              <Bar dataKey="Monthly" fill="#2e7064" radius={[5, 5, 0, 0]} />
-              <Bar dataKey="Trips" fill="#e8795d" radius={[5, 5, 0, 0]} />
+              {bars.map(({ key, label, color }) => (
+                <Bar key={key} dataKey={key} name={label} fill={color} radius={[5, 5, 0, 0]} />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         <div className="analysis-categories">
-          <h3>Top categories</h3>
+          <h3>{isRecurring ? 'Top recurring categories' : 'Top standalone categories'}</h3>
           {categories.length === 0 ? (
-            <p className="analysis-muted">No spending in this period.</p>
+            <p className="analysis-muted">
+              No categories had net spending above zero in this period.
+            </p>
           ) : (
             <ol>
-              {categories.slice(0, 6).map((category) => {
-                const share =
-                  Number(totalSpent.minor) > 0
-                    ? Math.round((Number(category.spent.minor) / Number(totalSpent.minor)) * 100)
-                    : 0;
-                return (
-                  <li key={category.name}>
-                    <span>
-                      <strong>{category.name}</strong>
-                      <small>{share}% of cash flow</small>
-                    </span>
-                    <b>{formatMoney(category.spent.minor, currency.currency, locale)}</b>
-                  </li>
-                );
-              })}
+              {categories.slice(0, 6).map((category) => (
+                <li key={category.name}>
+                  <strong>{category.name}</strong>
+                  <b>{format(category.spent.minor)}</b>
+                </li>
+              ))}
             </ol>
           )}
         </div>
       </div>
 
       <div className="analysis-table-wrap">
-        <table className="analysis-table">
+        <table
+          className="analysis-table"
+          aria-label={`${currency.currency} monthly ${tab} budget totals`}
+        >
           <thead>
             <tr>
-              <th>Month</th>
-              <th>Monthly plan</th>
-              <th>Monthly cash flow</th>
-              <th>Trip cash flow</th>
-              <th>Total cash flow</th>
+              <th scope="col">Month</th>
+              {columns.map(({ key, label }) => (
+                <th key={key} scope="col">
+                  {label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {visibleMonths.map((month) => (
               <tr key={month.month}>
-                <th>{monthLabel(month.periodStart, locale, 'long')}</th>
-                <td>{formatMoney(month.planned.minor, currency.currency, locale)}</td>
-                <td>{formatMoney(month.monthlySpent.minor, currency.currency, locale)}</td>
-                <td>{formatMoney(month.tripSpent.minor, currency.currency, locale)}</td>
-                <td>{formatMoney(month.totalSpent.minor, currency.currency, locale)}</td>
+                <th scope="row">{monthLabel(month.periodStart, locale, 'long')}</th>
+                {columns.map(({ key }) => (
+                  <td key={key}>{format(month[key].minor)}</td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </article>
+  );
+}
+
+function FullBudgetTotals({
+  budgets,
+  year,
+  locale,
+}: {
+  budgets: YearStandaloneBudgetAnalysis[];
+  year: number;
+  locale: string;
+}) {
+  return (
+    <section className="analysis-budgets" aria-labelledby="full-budget-totals">
+      <div className="section-heading">
+        <h2 id="full-budget-totals">Full budget totals</h2>
+      </div>
+      <p className="analysis-section-copy">
+        Budgets starting in {year}. Totals include all payments and refunds linked to each budget,
+        even outside the selected period.
+      </p>
+      {budgets.length === 0 ? (
+        <EmptyState
+          title={`No standalone budgets start in ${year}`}
+          copy="Payments and refunds for budgets starting in other years can still appear above."
+        />
+      ) : (
+        <div className="analysis-budget-grid">
+          {budgets.map((budget) => (
+            <article
+              className={`analysis-budget${budget.isOverBudget ? ' analysis-budget--over' : ''}`}
+              key={budget.id}
+            >
+              <header>
+                <span className="analysis-budget__icon">
+                  <WalletCards size={18} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3>{budget.name}</h3>
+                  <p>
+                    {formatBudgetPeriod(budget.startDate, budget.endDate, 'TEMPORARY', locale)} ·{' '}
+                    {budget.currency}
+                  </p>
+                </div>
+                <Link to={`/budgets/${budget.id}`} aria-label={`Open ${budget.name}`}>
+                  <ArrowUpRight size={18} aria-hidden="true" />
+                </Link>
+              </header>
+              <dl>
+                <div>
+                  <dt>Budget</dt>
+                  <dd>{formatMoney(budget.planned.minor, budget.currency, locale)}</dd>
+                </div>
+                <div>
+                  <dt>Payments</dt>
+                  <dd>{formatMoney(budget.grossSpent.minor, budget.currency, locale)}</dd>
+                </div>
+                <div>
+                  <dt>Refunds</dt>
+                  <dd>{formatMoney(budget.refunded.minor, budget.currency, locale)}</dd>
+                </div>
+                <div>
+                  <dt>Net spending</dt>
+                  <dd>{formatMoney(budget.spent.minor, budget.currency, locale)}</dd>
+                </div>
+                <div>
+                  <dt>{budget.isOverBudget ? 'Over budget' : 'Remaining'}</dt>
+                  <dd className={budget.isOverBudget ? 'status-over' : undefined}>
+                    {formatMoney(
+                      (budget.isOverBudget ? budget.overspent : budget.remaining).minor,
+                      budget.currency,
+                      locale,
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

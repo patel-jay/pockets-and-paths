@@ -206,23 +206,33 @@ export interface YearCategoryTotal {
 export interface YearMonthAnalysis {
   month: number;
   periodStart: string;
+  hasRecurringActivity: boolean;
   plannedMinor: number;
   monthlySpentMinor: number;
   tripSpentMinor: number;
+  standalonePaidMinor: number;
+  standaloneRefundedMinor: number;
   totalSpentMinor: number;
   categories: YearCategoryTotal[];
+  recurringCategories: YearCategoryTotal[];
+  standaloneCategories: YearCategoryTotal[];
 }
 
 export interface YearCurrencyAnalysis {
   currency: string;
+  hasRecurringActivity: boolean;
   plannedMinor: number;
   monthlySpentMinor: number;
   tripSpentMinor: number;
+  standalonePaidMinor: number;
+  standaloneRefundedMinor: number;
   totalSpentMinor: number;
   remainingMinor: number;
   overspentMinor: number;
   months: YearMonthAnalysis[];
   categories: YearCategoryTotal[];
+  recurringCategories: YearCategoryTotal[];
+  standaloneCategories: YearCategoryTotal[];
 }
 
 export interface YearTripAnalysis {

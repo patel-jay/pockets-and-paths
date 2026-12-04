@@ -69,11 +69,10 @@ Migration `0008` adds received refunds as child records of expenses. Aggregate r
 from budget and category spending, while explicit application checks prevent over-refunding and
 protect an expense until its refunds are removed.
 
-Yearly analysis is assembled in `worker/data/analysis.ts`. Monthly-plan totals, trip cash flow, and
-category spending are grouped by reporting currency. The calendar view follows expense dates and
-refund received dates, while the trip view selects trips by start year and totals their complete
-ledgers. This separation
-avoids comparing a multi-year trip budget with only one year of its spending.
+Yearly analysis is assembled in `worker/data/analysis.ts`. The recurring and standalone tabs use
+separate category rankings within each reporting currency. Period totals follow expense and refund
+received dates. Full standalone budget totals select budgets by start year and include every linked
+payment and refund.
 
 ### Testing
 

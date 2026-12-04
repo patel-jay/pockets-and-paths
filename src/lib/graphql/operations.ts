@@ -144,25 +144,29 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
         availableYears
         currencies {
           currency
+          hasRecurringActivity
           planned {
             ...MoneyFields
           }
           monthlySpent {
             ...MoneyFields
           }
-          tripSpent {
+          standaloneSpent: tripSpent {
             ...MoneyFields
           }
-          totalSpent {
+          standalonePaid {
             ...MoneyFields
           }
-          remaining {
+          standaloneRefunded {
             ...MoneyFields
           }
-          overspent {
-            ...MoneyFields
+          recurringCategories {
+            name
+            spent {
+              ...MoneyFields
+            }
           }
-          categories {
+          standaloneCategories {
             name
             spent {
               ...MoneyFields
@@ -171,19 +175,29 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
           months {
             month
             periodStart
+            hasRecurringActivity
             planned {
               ...MoneyFields
             }
             monthlySpent {
               ...MoneyFields
             }
-            tripSpent {
+            standaloneSpent: tripSpent {
               ...MoneyFields
             }
-            totalSpent {
+            standalonePaid {
               ...MoneyFields
             }
-            categories {
+            standaloneRefunded {
+              ...MoneyFields
+            }
+            recurringCategories {
+              name
+              spent {
+                ...MoneyFields
+              }
+            }
+            standaloneCategories {
               name
               spent {
                 ...MoneyFields
@@ -191,13 +205,12 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
             }
           }
         }
-        trips {
+        standaloneBudgets: trips {
           id
           name
           currency
           startDate
           endDate
-          status
           planned {
             ...MoneyFields
           }
@@ -217,9 +230,6 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
             ...MoneyFields
           }
           isOverBudget
-          cashFlowInYear {
-            ...MoneyFields
-          }
         }
       }
     }

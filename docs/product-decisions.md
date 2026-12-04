@@ -9,13 +9,13 @@ through the end of the relevant calendar year, including months with no spending
 chooses the month, and later template changes can shape current and future snapshots without
 rewriting historical months.
 
-## Yearly cash flow and trip performance answer different questions
+## Period spending and full standalone budget totals answer different questions
 
-Calendar-year analysis follows expense dates and compares recurring monthly plans with recurring
-spending. Trip spending appears alongside it as cash flow, but not as part of the monthly-plan
-budget comparison. A separate trip view selects trips by their start year and compares each full
-trip budget with every linked expense. This lets an advance booking affect the year it was paid and
-the complete trip total without counting it twice or hiding the timing difference.
+Yearly analysis has separate tabs for recurring and standalone budgets. Each tab groups period
+spending and categories by reporting currency and uses payment and refund dates. The recurring tab
+compares monthly plans with net spending. The standalone tab shows payments and refunds for the
+selected period, plus full totals for budgets that start in the selected year. An advance payment
+contributes to the period when it was made and to the full total for its budget.
 
 ## One currency belongs to a budget
 

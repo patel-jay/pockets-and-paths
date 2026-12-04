@@ -1,6 +1,7 @@
 import { DomainError } from '../errors';
 import type {
   BudgetStatus,
+  BudgetType,
   YearAnalysis,
   YearCategoryTotal,
   YearCurrencyAnalysis,
@@ -16,6 +17,12 @@ interface AmountRow {
 
 interface CategoryAmountRow extends AmountRow {
   name: string;
+  budget_type: BudgetType;
+}
+
+interface StandaloneAmountRow extends AmountRow {
+  paid_minor: number;
+  refunded_minor: number;
 }
 
 interface TripRow {
@@ -45,6 +52,12 @@ function addCategory(target: YearCategoryTotal[], name: string, spentMinor: numb
   else target.push({ name, spentMinor });
 }
 
+function rankCategories(categories: YearCategoryTotal[]): YearCategoryTotal[] {
+  return categories
+    .filter((category) => category.spentMinor > 0)
+    .sort((a, b) => b.spentMinor - a.spentMinor || a.name.localeCompare(b.name));
+}
+
 function createCurrencyAnalysis(
   currency: string,
   year: number,
@@ -52,22 +65,32 @@ function createCurrencyAnalysis(
 ): YearCurrencyAnalysis {
   return {
     currency,
+    hasRecurringActivity: false,
     plannedMinor: 0,
     monthlySpentMinor: 0,
     tripSpentMinor: 0,
+    standalonePaidMinor: 0,
+    standaloneRefundedMinor: 0,
     totalSpentMinor: 0,
     remainingMinor: 0,
     overspentMinor: 0,
     months: Array.from({ length: monthsIncluded }, (_, index) => ({
       month: index + 1,
       periodStart: `${year}-${String(index + 1).padStart(2, '0')}-01`,
+      hasRecurringActivity: false,
       plannedMinor: 0,
       monthlySpentMinor: 0,
       tripSpentMinor: 0,
+      standalonePaidMinor: 0,
+      standaloneRefundedMinor: 0,
       totalSpentMinor: 0,
       categories: [],
+      recurringCategories: [],
+      standaloneCategories: [],
     })),
     categories: [],
+    recurringCategories: [],
+    standaloneCategories: [],
   };
 }
 
@@ -94,7 +117,7 @@ export async function getYearAnalysis(
     await ensureViewerYearPeriods(db, viewerId, year);
   }
 
-  const [yearRows, plannedRows, monthlyRows, tripRows, categoryRows, tripBudgetRows] =
+  const [yearRows, plannedRows, monthlyRows, standaloneRows, categoryRows, tripBudgetRows] =
     await Promise.all([
       db
         .prepare(
@@ -169,18 +192,21 @@ export async function getYearAnalysis(
              WHERE r.viewer_id = ? AND b.type = 'TEMPORARY'
            )
            SELECT substr(transaction_date, 1, 7) AS month,
-                  currency, SUM(amount_minor) AS amount_minor
+                  currency, SUM(amount_minor) AS amount_minor,
+                  SUM(CASE WHEN amount_minor > 0 THEN amount_minor ELSE 0 END) AS paid_minor,
+                  SUM(CASE WHEN amount_minor < 0 THEN -amount_minor ELSE 0 END) AS refunded_minor
            FROM transactions
            WHERE transaction_date >= ? AND transaction_date < ?
            GROUP BY month, currency`,
         )
         .bind(viewerId, viewerId, rangeStart, rangeEnd)
-        .all<AmountRow>(),
+        .all<StandaloneAmountRow>(),
       db
         .prepare(
           `WITH transactions AS (
              SELECT e.expense_date AS transaction_date,
                     b.reporting_currency AS currency,
+                    b.type AS budget_type,
                     c.name,
                     e.converted_amount_minor AS amount_minor
              FROM expenses e
@@ -188,7 +214,7 @@ export async function getYearAnalysis(
              JOIN categories c ON c.id = e.category_id AND c.viewer_id = e.viewer_id
              WHERE e.viewer_id = ?
              UNION ALL
-             SELECT r.refund_date, b.reporting_currency, c.name, -r.amount_minor
+             SELECT r.refund_date, b.reporting_currency, b.type, c.name, -r.amount_minor
              FROM refunds r
              JOIN expenses e ON e.id = r.expense_id AND e.viewer_id = r.viewer_id
              JOIN budgets b ON b.id = e.budget_id AND b.viewer_id = r.viewer_id
@@ -196,11 +222,10 @@ export async function getYearAnalysis(
              WHERE r.viewer_id = ?
            )
            SELECT substr(transaction_date, 1, 7) AS month,
-                  currency, name, SUM(amount_minor) AS amount_minor
+                  currency, budget_type, name, SUM(amount_minor) AS amount_minor
            FROM transactions
            WHERE transaction_date >= ? AND transaction_date < ?
-           GROUP BY month, currency, name
-           ORDER BY amount_minor DESC`,
+           GROUP BY month, currency, budget_type, name`,
         )
         .bind(viewerId, viewerId, rangeStart, rangeEnd)
         .all<CategoryAmountRow>(),
@@ -257,24 +282,40 @@ export async function getYearAnalysis(
   for (const row of plannedRows.results) {
     const analysis = getCurrency(row.currency);
     const month = analysis.months[monthNumber(row.month) - 1];
-    if (month) month.plannedMinor += Number(row.amount_minor);
+    if (month) {
+      month.hasRecurringActivity = true;
+      month.plannedMinor += Number(row.amount_minor);
+    }
   }
   for (const row of monthlyRows.results) {
     const analysis = getCurrency(row.currency);
     const month = analysis.months[monthNumber(row.month) - 1];
-    if (month) month.monthlySpentMinor += Number(row.amount_minor);
+    if (month) {
+      month.hasRecurringActivity = true;
+      month.monthlySpentMinor += Number(row.amount_minor);
+    }
   }
-  for (const row of tripRows.results) {
+  for (const row of standaloneRows.results) {
     const analysis = getCurrency(row.currency);
     const month = analysis.months[monthNumber(row.month) - 1];
-    if (month) month.tripSpentMinor += Number(row.amount_minor);
+    if (month) {
+      month.tripSpentMinor += Number(row.amount_minor);
+      month.standalonePaidMinor += Number(row.paid_minor);
+      month.standaloneRefundedMinor += Number(row.refunded_minor);
+    }
   }
   for (const row of categoryRows.results) {
     const analysis = getCurrency(row.currency);
     const amount = Number(row.amount_minor);
+    const scopedCategories =
+      row.budget_type === 'MONTHLY' ? 'recurringCategories' : 'standaloneCategories';
     addCategory(analysis.categories, row.name, amount);
+    addCategory(analysis[scopedCategories], row.name, amount);
     const month = analysis.months[monthNumber(row.month) - 1];
-    if (month) addCategory(month.categories, row.name, amount);
+    if (month) {
+      addCategory(month.categories, row.name, amount);
+      addCategory(month[scopedCategories], row.name, amount);
+    }
   }
 
   const trips: YearTripAnalysis[] = tripBudgetRows.results.map((trip) => {
@@ -303,11 +344,15 @@ export async function getYearAnalysis(
   for (const analysis of currencies.values()) {
     for (const month of analysis.months) {
       month.totalSpentMinor = month.monthlySpentMinor + month.tripSpentMinor;
-      month.categories = month.categories.filter((category) => category.spentMinor > 0);
-      month.categories.sort((a, b) => b.spentMinor - a.spentMinor || a.name.localeCompare(b.name));
+      month.categories = rankCategories(month.categories);
+      month.recurringCategories = rankCategories(month.recurringCategories);
+      month.standaloneCategories = rankCategories(month.standaloneCategories);
+      analysis.hasRecurringActivity ||= month.hasRecurringActivity;
       analysis.plannedMinor += month.plannedMinor;
       analysis.monthlySpentMinor += month.monthlySpentMinor;
       analysis.tripSpentMinor += month.tripSpentMinor;
+      analysis.standalonePaidMinor += month.standalonePaidMinor;
+      analysis.standaloneRefundedMinor += month.standaloneRefundedMinor;
       analysis.totalSpentMinor += month.totalSpentMinor;
     }
     analysis.remainingMinor = Math.max(
@@ -315,8 +360,9 @@ export async function getYearAnalysis(
       0,
     );
     analysis.overspentMinor = Math.max(analysis.monthlySpentMinor - analysis.plannedMinor, 0);
-    analysis.categories = analysis.categories.filter((category) => category.spentMinor > 0);
-    analysis.categories.sort((a, b) => b.spentMinor - a.spentMinor || a.name.localeCompare(b.name));
+    analysis.categories = rankCategories(analysis.categories);
+    analysis.recurringCategories = rankCategories(analysis.recurringCategories);
+    analysis.standaloneCategories = rankCategories(analysis.standaloneCategories);
   }
 
   const availableYears = new Set(yearRows.results.map((row) => Number(row.year)));

@@ -32,41 +32,41 @@
     color: var(--forest);
   }
 
-  strong,
-  span {
-    display: block;
-  }
-
   strong {
     font-size: 15px;
   }
-
-  span {
-    margin-top: 4px;
-    color: var(--ink-soft);
-    font-size: 12px;
-  }
 }
 
-.analysis-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin: 16px 0 30px;
-  padding: 14px 17px;
-  border-radius: 15px;
-  color: #31584f;
-  background: rgba(207, 225, 215, 0.48);
+.analysis-tabs {
+  display: inline-grid;
+  max-width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 20px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--cream);
 
-  svg {
-    flex: none;
-    margin-top: 1px;
-  }
+  button {
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--forest);
+    background: transparent;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 750;
 
-  p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.55;
+    &:hover {
+      background: var(--mint);
+    }
+
+    &[aria-selected='true'] {
+      color: var(--paper);
+      background: var(--forest);
+    }
   }
 }
 
@@ -120,7 +120,7 @@
 
 .analysis-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-block: 1px solid rgba(24, 51, 48, 0.08);
 }
 
@@ -156,14 +156,6 @@
 
 .analysis-metric--danger strong {
   color: var(--danger);
-}
-
-.analysis-metric--trip strong {
-  color: #bd5c45;
-}
-
-.analysis-metric--total {
-  background: rgba(255, 215, 110, 0.16);
 }
 
 .analysis-report__body {
@@ -215,31 +207,15 @@
     }
   }
 
-  span,
-  strong,
-  small {
-    display: block;
-  }
-
-  span {
-    min-width: 0;
-  }
-
   strong,
   b {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   strong {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  small {
-    margin-top: 3px;
-    color: var(--ink-soft);
-    font-size: 10px;
   }
 
   b {
@@ -263,7 +239,6 @@
 
 .analysis-table {
   width: 100%;
-  min-width: 720px;
   border-collapse: collapse;
 
   th,
@@ -298,14 +273,8 @@
   }
 }
 
-.analysis-trips {
-  padding-top: 44px;
-}
-
-.analysis-section-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+.analysis-budgets {
+  padding-top: 34px;
 }
 
 .analysis-section-copy {
@@ -313,13 +282,13 @@
   margin: -8px 0 18px;
 }
 
-.analysis-trip-grid {
+.analysis-budget-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-.analysis-trip {
+.analysis-budget {
   padding: 21px;
   border: 1px solid rgba(24, 51, 48, 0.1);
   border-radius: 19px;
@@ -349,7 +318,7 @@
   }
 
   header > a,
-  .analysis-trip__icon {
+  .analysis-budget__icon {
     display: grid;
     width: 40px;
     height: 40px;
@@ -362,7 +331,7 @@
     text-decoration: none;
   }
 
-  .analysis-trip__icon {
+  .analysis-budget__icon {
     color: #b4543e;
     background: var(--coral-soft);
   }
@@ -391,24 +360,11 @@
   }
 }
 
-.analysis-trip--over {
+.analysis-budget--over {
   border-color: rgba(168, 71, 53, 0.32);
 }
 
 @media (max-width: 1000px) {
-  .analysis-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .analysis-metric:nth-child(4) {
-    border-left: 0;
-    border-top: 1px solid rgba(24, 51, 48, 0.08);
-  }
-
-  .analysis-metric:nth-child(5) {
-    border-top: 1px solid rgba(24, 51, 48, 0.08);
-  }
-
   .analysis-report__body {
     grid-template-columns: 1fr;
   }
@@ -421,6 +377,10 @@
 
   .analysis-toolbar__intro {
     grid-column: 1 / -1;
+  }
+
+  .analysis-tabs {
+    display: grid;
   }
 
   .analysis-report__header {
@@ -439,17 +399,11 @@
   .analysis-metric {
     padding: 16px;
 
-    &:nth-child(odd) {
+    &:last-child {
+      grid-column: 1 / -1;
       border-left: 0;
-    }
-
-    &:nth-child(n + 3) {
       border-top: 1px solid rgba(24, 51, 48, 0.08);
     }
-  }
-
-  .analysis-metric--total {
-    grid-column: 1 / -1;
   }
 
   .analysis-report__body {
@@ -460,7 +414,16 @@
     overflow: hidden;
   }
 
-  .analysis-trip-grid {
+  .analysis-table {
+    th,
+    td,
+    th:first-child,
+    td:first-child {
+      padding-inline: 10px;
+    }
+  }
+
+  .analysis-budget-grid {
     grid-template-columns: 1fr;
   }
 }

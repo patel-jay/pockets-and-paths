@@ -130,23 +130,33 @@ export const typeDefs = /* GraphQL */ `
   type YearMonthAnalysis {
     month: Int!
     periodStart: String!
+    hasRecurringActivity: Boolean!
     planned: Money!
     monthlySpent: Money!
     tripSpent: Money!
+    standalonePaid: Money!
+    standaloneRefunded: Money!
     totalSpent: Money!
     categories: [YearCategoryTotal!]!
+    recurringCategories: [YearCategoryTotal!]!
+    standaloneCategories: [YearCategoryTotal!]!
   }
 
   type YearCurrencyAnalysis {
     currency: String!
+    hasRecurringActivity: Boolean!
     planned: Money!
     monthlySpent: Money!
     tripSpent: Money!
+    standalonePaid: Money!
+    standaloneRefunded: Money!
     totalSpent: Money!
     remaining: Money!
     overspent: Money!
     months: [YearMonthAnalysis!]!
     categories: [YearCategoryTotal!]!
+    recurringCategories: [YearCategoryTotal!]!
+    standaloneCategories: [YearCategoryTotal!]!
   }
 
   type YearTripAnalysis {

@@ -29,8 +29,8 @@ Pockets & Paths lets one person run a recurring monthly plan alongside any numbe
 - Optional category limits show spent, remaining, and overspent percentages without forcing every category into an allocation.
 - Expenses are never blocked by an exhausted plan; the app warns first, then records reality and shows the true overspend.
 - The dashboard groups remaining and overspent balances by currency instead of presenting a misleading converted total.
-- Yearly analysis compares monthly plans with actual spending, supports month-by-month drill-down,
-  and reports complete trip totals separately from calendar-year cash flow.
+- Yearly analysis separates recurring and standalone budgets, with their own charts and top
+  categories. Both views support a month filter, and standalone budgets also show full budget totals.
 - Responsive SPA navigation and an installable PWA shell work across phones and larger screens.
 - A dummy login opens an isolated, cookie-backed demo profile for each browser, with logout and reset controls.
 - Invite-only personal accounts keep durable data available across devices without opening public registration.
@@ -90,13 +90,13 @@ The unit suite covers currency support, parsing, spending positions, grouped cur
 Money is stored as integer minor units, never as floating-point values. A budget selects its currency when it is created; expenses do not accept a separate currency or exchange rate. The profile’s default currency only preselects new budget forms. On the dashboard and in yearly analysis, balances are summed only when their currency matches and are displayed as separate groups.
 
 Monthly plan snapshots are created through the end of the relevant calendar year, so a month with
-no expenses still retains its planned amount and category limits. Yearly cash flow follows expense
-dates. Trip performance instead uses the whole trip ledger, which means an advance booking can
-appear in an earlier cash-flow year while still contributing to the trip’s complete total.
+no expenses still retains its planned amount and category limits. Period reports use the dates of
+payments and refunds. Full standalone budget totals use all records linked to each budget, so an
+advance payment can appear in an earlier period and still contribute to the full budget total.
 
-Refunds are recorded only after the money is received. They reduce the original expense’s budget,
-category, and complete-trip totals, while the received date places the returned cash in yearly
-analysis. Fully refunded expenses remain visible with a zero net cost and their refund history.
+Refunds are recorded only after the money is received. They reduce spending totals for the original
+expense’s budget and category. Period analysis shows each refund on the date it was received. Fully
+refunded expenses remain visible with a zero net cost and their refund history.
 
 Overall-budget progress can exceed 100%; remaining and overspent amounts are separate, non-negative values. A category with no limit reports spending without inventing a percentage or overspending state.
 

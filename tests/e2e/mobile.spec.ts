@@ -112,11 +112,16 @@ test('keeps the complete budgeting flow usable at the minimum mobile width', asy
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await mobileNav.getByRole('link', { name: 'Analysis', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
-  const analysisFit = await page.evaluate(() => ({
-    innerWidth: window.innerWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-  }));
-  expect(analysisFit.scrollWidth).toBeLessThanOrEqual(analysisFit.innerWidth);
+  for (const label of ['Recurring budgets', 'Standalone budgets']) {
+    const tab = page.getByRole('tab', { name: label });
+    await tab.click();
+    await expect(page.getByRole('tabpanel', { name: label })).toBeVisible();
+    const analysisFit = await page.evaluate(() => ({
+      innerWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }));
+    expect(analysisFit.scrollWidth).toBeLessThanOrEqual(analysisFit.innerWidth);
+  }
 
   await settingsLink.click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();

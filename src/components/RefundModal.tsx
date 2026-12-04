@@ -156,7 +156,7 @@ export function RefundModal({ open, expense, refund, locale = 'en-IN', onClose }
               defaultValue={refund?.refundDate ?? todayIso()}
             />
           </span>
-          <small>This date controls when the refund appears in cash-flow analysis.</small>
+          <small>This date controls which period shows the refund in Analysis.</small>
         </label>
 
         <label className="form-field">
