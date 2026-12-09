@@ -107,7 +107,7 @@ function decodeCursor(value: string | null | undefined): ExpenseCursor | null {
     }
     return cursor as ExpenseCursor;
   } catch {
-    throw new DomainError('The expense page cursor is invalid.');
+    throw new DomainError('Couldn’t load more expenses. Refresh the page and try again.');
   }
 }
 
@@ -139,7 +139,7 @@ export async function getExpensePage(
     bindings.push(requireIsoDate(filter.dateTo, 'To date'));
   }
   if (filter.dateFrom && filter.dateTo && filter.dateFrom > filter.dateTo) {
-    throw new DomainError('The from date must be on or before the to date.');
+    throw new DomainError('Choose a From date on or before the To date.');
   }
   const search = optionalText(filter.search, 'Search', 80);
   if (search) {
@@ -213,7 +213,7 @@ export async function previewExpenseImpact(
     }
     retainedRefundMinor = existing.refunded_minor ?? 0;
     if (amountMinor < retainedRefundMinor) {
-      throw new DomainError('The expense amount cannot be lower than its recorded refunds.');
+      throw new DomainError('The expense amount must cover the total already refunded.');
     }
     const samePeriod =
       budget.type === 'TEMPORARY' || existing.period_start === monthStart(expenseDate);
@@ -313,7 +313,7 @@ export async function updateExpense(
   requireActiveBudget(existingBudget);
   const normalized = normalizedExpenseInput(input);
   if (normalized.amountMinor < (existing.refunded_minor ?? 0)) {
-    throw new DomainError('The expense amount cannot be lower than its recorded refunds.');
+    throw new DomainError('The expense amount must cover the total already refunded.');
   }
   const firstRefund = await db
     .prepare(
@@ -322,7 +322,7 @@ export async function updateExpense(
     .bind(input.expenseId, viewerId)
     .first<{ refund_date: string | null }>();
   if (firstRefund?.refund_date && normalized.expenseDate > firstRefund.refund_date) {
-    throw new DomainError('The expense date cannot be after one of its recorded refunds.');
+    throw new DomainError('Choose an expense date on or before its earliest refund.');
   }
   const impact = await previewExpenseImpact(db, viewerId, {
     ...input,

@@ -1,4 +1,5 @@
 import type { Profile } from '../types/app';
+import { fetchFromApp, readApiJson, requestFailedMessage } from './api-response';
 
 export const demoCredentials = {
   email: 'demo@pocketsandpaths.app',
@@ -39,23 +40,13 @@ export type AccountSessionSummary = {
 };
 
 async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetchFromApp(path, {
     credentials: 'same-origin',
     ...init,
     headers: { 'content-type': 'application/json', ...init?.headers },
   });
-  const responseBody = await response.text();
-  let result: T & { error?: string };
-  try {
-    result = JSON.parse(responseBody) as T & { error?: string };
-  } catch {
-    throw new Error(
-      response.ok
-        ? 'The server returned an unexpected response.'
-        : `The server could not complete this request (HTTP ${response.status}).`,
-    );
-  }
-  if (!response.ok) throw new Error(result.error ?? 'Your session could not be updated.');
+  const result = await readApiJson<T & { error?: string }>(response);
+  if (!response.ok) throw new Error(result.error ?? requestFailedMessage);
   return result;
 }
 

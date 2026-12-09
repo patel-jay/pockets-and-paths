@@ -60,7 +60,7 @@ export function LoginPage() {
     try {
       await loginDemo(String(form.get('email')), String(form.get('password')));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'The demo account is unavailable.');
+      setError(caught instanceof Error ? caught.message : 'Couldn’t open the demo. Try again.');
       setPending(false);
     }
   };
@@ -73,7 +73,7 @@ export function LoginPage() {
     try {
       await login(String(form.get('email')), String(form.get('password')));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Your account is unavailable.');
+      setError(caught instanceof Error ? caught.message : 'Couldn’t sign in. Try again.');
       setPending(false);
     }
   };
@@ -87,7 +87,7 @@ export function LoginPage() {
       return;
     }
     if (!turnstileToken) {
-      setError('Complete the human verification first.');
+      setError('Complete the security check first.');
       return;
     }
 
@@ -102,7 +102,9 @@ export function LoginPage() {
         turnstileToken,
       });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Your account could not be created.');
+      setError(
+        caught instanceof Error ? caught.message : 'Couldn’t create your account. Try again.',
+      );
       setPending(false);
       setTurnstileToken('');
       setTurnstileGeneration((value) => value + 1);
@@ -119,27 +121,23 @@ export function LoginPage() {
           </span>
         </div>
         <div className="login-story__copy">
-          <p className="eyebrow">One plan for every pace</p>
-          <h1 id="login-product-title">Daily life and distant paths, budgeted together.</h1>
-          <p>
-            Keep your monthly essentials moving while you plan a trip, event, or temporary chapter
-            in another currency.
-          </p>
+          <h1 id="login-product-title">Budget for everyday life and trips.</h1>
+          <p>Plan your monthly spending, trips, and events in the currency each budget uses.</p>
         </div>
         <div className="login-features">
           <span>
             <WalletCards size={18} />
-            Monthly and temporary budgets
+            Monthly and one-time budgets
           </span>
           <span>
             <Map size={18} />
-            One clear currency per budget
+            One currency per budget
           </span>
           <span>
             <ShieldCheck size={18} />
             {config?.demoEnabled === false
               ? 'Private account access'
-              : 'An isolated demo for this browser'}
+              : 'Try the app with sample data'}
           </span>
         </div>
       </section>
@@ -153,8 +151,8 @@ export function LoginPage() {
               <LockKeyhole size={23} />
             )}
           </span>
-          <div className="login-mode-switch" aria-label="Sign-in options">
-            {config?.demoEnabled !== false && (
+          {config?.demoEnabled && config.personalAccountsEnabled && (
+            <div className="login-mode-switch" role="group" aria-label="Sign-in options">
               <button
                 type="button"
                 className={activeEntryMode === 'demo' ? 'login-mode-switch__active' : ''}
@@ -163,8 +161,6 @@ export function LoginPage() {
               >
                 Try the demo
               </button>
-            )}
-            {config?.personalAccountsEnabled !== false && (
               <button
                 type="button"
                 className={activeEntryMode === 'account' ? 'login-mode-switch__active' : ''}
@@ -173,15 +169,14 @@ export function LoginPage() {
               >
                 Personal account
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {activeEntryMode === 'demo' ? (
-            <form className="login-card__form" onSubmit={submitDemo}>
-              <p className="eyebrow">Interactive demo</p>
+            <form key="demo" className="login-card__form" onSubmit={submitDemo}>
               <h2 id="login-title">Sign in to the demo</h2>
               <p className="login-card__intro">
-                Use the credentials below. Your changes stay separate from other visitors.
+                Use the sample sign-in details below. Your changes are saved for this browser.
               </p>
               <label className="form-field">
                 <span>Email</span>
@@ -214,20 +209,14 @@ export function LoginPage() {
                 </p>
               )}
               <button className="primary-button login-button" type="submit" disabled={pending}>
-                {pending ? 'Opening your demo…' : 'Enter demo account'}
+                {pending ? 'Opening your demo…' : 'Enter demo'}
                 {!pending && <ArrowRight size={18} />}
               </button>
-              <small className="login-card__note">
-                Demo changes stay in this browser’s isolated sandbox.
-              </small>
             </form>
           ) : accountView === 'login' ? (
-            <form className="login-card__form" onSubmit={submitLogin}>
-              <p className="eyebrow">Private workspace</p>
+            <form key="account" className="login-card__form" onSubmit={submitLogin}>
               <h2 id="login-title">Sign in to your account</h2>
-              <p className="login-card__intro">
-                Your plans stay connected to your account across devices.
-              </p>
+              <p className="login-card__intro">Sign in to access your budgets from any device.</p>
               <label className="form-field">
                 <span>Email</span>
                 <input name="email" type="email" required autoComplete="username" />
@@ -269,14 +258,11 @@ export function LoginPage() {
               className="login-card__form login-card__form--register"
               onSubmit={submitRegistration}
             >
-              <p className="eyebrow">Invite-only registration</p>
               <h2 id="login-title">Create your account</h2>
-              <p className="login-card__intro">
-                Register once, then sign in normally from your phone or computer.
-              </p>
+              <p className="login-card__intro">You’ll need an invite code to create an account.</p>
               {configError ? (
                 <div className="auth-configuration-note" role="alert">
-                  <span>Registration settings could not be loaded.</span>
+                  <span>Couldn’t check whether sign-up is available.</span>
                   <button
                     className="login-card__link"
                     type="button"
@@ -291,12 +277,11 @@ export function LoginPage() {
                 </div>
               ) : config === null ? (
                 <div className="auth-configuration-note" role="status">
-                  Checking registration settings…
+                  Checking sign-up availability…
                 </div>
               ) : !config.registrationEnabled ? (
                 <div className="auth-configuration-note" role="status">
-                  Registration needs the owner’s Turnstile and invite-code settings before it can
-                  accept an account.
+                  Sign-up is currently closed.
                 </div>
               ) : (
                 <>
@@ -332,9 +317,9 @@ export function LoginPage() {
                       />
                     </label>
                   </div>
-                  <p className="form-note">Use 12–128 characters. Longer passphrases work well.</p>
+                  <p className="form-note">Use 12 to 128 characters.</p>
                   <label className="form-field">
-                    <span>Registration invite code</span>
+                    <span>Invite code</span>
                     <input
                       name="inviteCode"
                       type="password"
@@ -342,7 +327,6 @@ export function LoginPage() {
                       maxLength={200}
                       autoComplete="off"
                     />
-                    <small>This private code is set by the app owner.</small>
                   </label>
                   <TurnstileWidget
                     key={turnstileGeneration}
@@ -372,7 +356,7 @@ export function LoginPage() {
                   setError('');
                 }}
               >
-                Back to personal sign in
+                Back to sign-in
               </button>
             </form>
           )}

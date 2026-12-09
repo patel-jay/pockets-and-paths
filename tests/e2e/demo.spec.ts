@@ -1,15 +1,21 @@
 import { expect, test } from '@playwright/test';
+import { uniqueTestAddress } from '../test-address';
+
+test.use({ extraHTTPHeaders: { 'CF-Connecting-IP': uniqueTestAddress() } });
 
 test('opens the isolated demo and reaches the primary budgeting flow', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Sign in to the demo' })).toBeVisible();
-  await page.getByRole('button', { name: 'Enter demo account' }).click();
+  await page.getByRole('button', { name: 'Enter demo' }).click();
 
   await expect(page.getByRole('heading', { name: /Welcome back, Alex/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your plans' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Expenses', exact: true }).first().click();
+  await page.getByRole('textbox', { name: 'Search' }).fill('No matching sample expense');
+  await expect(page.getByText('No matching expenses', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   const recordRefund = page.getByRole('button', { name: /Record refund for/ }).first();
   const refundedExpenseTitle = (await recordRefund.getAttribute('aria-label'))!.replace(
     'Record refund for ',
@@ -38,10 +44,10 @@ test('opens the isolated demo and reaches the primary budgeting flow', async ({ 
 
   await page.getByRole('link', { name: 'Analysis', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
-  const recurringTab = page.getByRole('tab', { name: 'Recurring budgets' });
-  const standaloneTab = page.getByRole('tab', { name: 'Standalone budgets' });
+  const recurringTab = page.getByRole('tab', { name: 'Monthly budgets' });
+  const standaloneTab = page.getByRole('tab', { name: 'One-time budgets' });
   await expect(recurringTab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { name: 'Top recurring categories' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Top monthly categories' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Full budget totals' })).toBeHidden();
 
   const period = page.getByRole('combobox', { name: 'Period', exact: true });
@@ -52,13 +58,13 @@ test('opens the isolated demo and reaches the primary budgeting flow', async ({ 
   await expect(standaloneTab).toBeFocused();
   await expect(standaloneTab).toHaveAttribute('aria-selected', 'true');
   await expect(period).toHaveValue(currentMonth);
-  const standalonePanel = page.getByRole('tabpanel', { name: 'Standalone budgets' });
+  const standalonePanel = page.getByRole('tabpanel', { name: 'One-time budgets' });
   await expect(
-    standalonePanel.getByRole('heading', { name: 'Top standalone categories' }),
+    standalonePanel.getByRole('heading', { name: 'Top one-time categories' }),
   ).toBeVisible();
   await expect(standalonePanel.getByRole('heading', { name: 'Full budget totals' })).toBeVisible();
   await expect(standalonePanel.getByRole('table').getByRole('row')).toHaveCount(2);
-  await expect(page.getByRole('heading', { name: 'Top recurring categories' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Top monthly categories' })).toBeHidden();
 
   const now = new Date();
   const journeyStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 12));

@@ -5,13 +5,21 @@ The repository defines two Cloudflare Worker environments:
 - `demo` keeps the browser-isolated sample login available and disables account registration.
 - `private` disables the demo login and expects the owner’s personal account secrets.
 
-Each environment must use a different D1 database. Replace the placeholder database IDs in
-`wrangler.jsonc` after creating `pockets-and-paths-demo` and `pockets-and-paths-private` in
-Cloudflare.
+Each environment must use a different D1 database. If setting up another Cloudflare account,
+create separate demo and private databases and update their IDs in `wrangler.jsonc`.
 
 Cloudflare’s free plan can host this two-environment setup: Wrangler environments deploy as
 separate Workers, and the free D1 allowance includes multiple databases. Both deployments still
 share the account’s free request, storage, and database-operation limits.
+
+## Public demo deployment
+
+1. Verify that the demo D1 binding points to `pockets-and-paths-demo` and the demo environment has
+   `DEMO_ENABLED` set to `true` and `REGISTRATION_ENABLED` set to `false`. Leave personal-account
+   secrets unset on the demo Worker.
+2. Run `npm run db:migrate:demo`, then `npm run deploy:demo`.
+3. Open the URL printed by Wrangler. Confirm that the demo opens with sample data and that changes
+   made in one browser context do not appear in another.
 
 ## First private deployment
 

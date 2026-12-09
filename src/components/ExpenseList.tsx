@@ -35,7 +35,7 @@ export function ExpenseList({
 
   const removeExpense = (expense: Expense) => {
     if (expense.refunds.length > 0) {
-      window.alert('Delete the recorded refunds before deleting this expense.');
+      window.alert('Delete any refunds for this expense first. Then you can delete the expense.');
       return;
     }
     if (!window.confirm(`Delete “${expense.title}”? This cannot be undone.`)) return;
@@ -45,7 +45,7 @@ export function ExpenseList({
   const removeRefund = (expense: Expense, refund: Refund) => {
     if (
       !window.confirm(
-        `Delete the ${formatMoney(refund.amount.minor, refund.amount.currency, locale)} refund for “${expense.title}”?`,
+        `Delete the ${formatMoney(refund.amount.minor, refund.amount.currency, locale)} refund for “${expense.title}”? This cannot be undone.`,
       )
     ) {
       return;

@@ -1,13 +1,9 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { uniqueTestAddress } from '../test-address';
 
 const INVITE_CODE = 'choose-a-private-local-invite-code';
 const TURNSTILE_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 const BASE_URL = 'http://127.0.0.1:4173';
-
-function uniqueTestAddress(): string {
-  const suffix = crypto.randomUUID().replaceAll('-', '').slice(0, 16).match(/.{4}/g)!;
-  return `2001:db8:${suffix.join(':')}`;
-}
 
 async function graphql<T>(
   api: APIRequestContext,

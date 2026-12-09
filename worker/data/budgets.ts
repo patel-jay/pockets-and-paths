@@ -109,13 +109,13 @@ export async function createBudget(
   const now = new Date().toISOString();
 
   if (input.type !== 'MONTHLY' && input.type !== 'TEMPORARY') {
-    throw new DomainError('Choose a supported budget type.');
+    throw new DomainError('Choose a monthly or one-time budget.');
   }
   if (input.type === 'TEMPORARY' && !endDate) {
-    throw new DomainError('Temporary budgets require an end date.');
+    throw new DomainError('Choose an end date for this one-time budget.');
   }
   if (endDate && endDate < startDate) {
-    throw new DomainError('End date must be on or after the start date.');
+    throw new DomainError('Choose an end date on or after the start date.');
   }
 
   await db
@@ -186,10 +186,10 @@ export async function updateBudget(
   const endDate = input.endDate ? requireIsoDate(input.endDate, 'End date') : null;
 
   if (existing.type === 'TEMPORARY' && !endDate) {
-    throw new DomainError('Temporary budgets require an end date.');
+    throw new DomainError('Choose an end date for this one-time budget.');
   }
   if (endDate && endDate < startDate) {
-    throw new DomainError('End date must be on or after the start date.');
+    throw new DomainError('Choose an end date on or after the start date.');
   }
 
   const result = await db

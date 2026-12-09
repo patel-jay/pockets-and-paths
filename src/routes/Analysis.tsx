@@ -18,8 +18,8 @@ import { useProfile, useYearAnalysis } from '../lib/queries';
 import type { YearCurrencyAnalysis, YearStandaloneBudgetAnalysis } from '../types/app';
 
 const budgetTabs = [
-  { id: 'recurring', label: 'Recurring budgets' },
-  { id: 'standalone', label: 'Standalone budgets' },
+  { id: 'recurring', label: 'Monthly budgets' },
+  { id: 'standalone', label: 'One-time budgets' },
 ] as const;
 
 type BudgetTab = (typeof budgetTabs)[number]['id'];
@@ -114,7 +114,7 @@ export function AnalysisPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Patterns over time" title="Yearly analysis" />
+      <PageHeader title="Yearly analysis" />
 
       <section className="analysis-toolbar" aria-label="Analysis period">
         <div className="analysis-toolbar__intro">
@@ -230,13 +230,13 @@ function PeriodReports({
   if (reports.length === 0) {
     return tab === 'recurring' ? (
       <EmptyState
-        title="No recurring budget activity in this period"
-        copy="Choose a different period or add a recurring budget to start tracking your spending."
+        title="No monthly budget activity"
+        copy="Choose another period or create a monthly budget to get started."
       />
     ) : (
       <EmptyState
-        title="No standalone payments or refunds in this period"
-        copy="Choose a different period to see when payments or refunds were recorded."
+        title="No payments or refunds for one-time budgets"
+        copy="Choose another period to see payments and refunds recorded on other dates."
       />
     );
   }
@@ -294,7 +294,7 @@ function CurrencyReport({
           <span>{currency.currency}</span>
           <h2>{isRecurring ? 'Plan vs. spending' : 'Spending in this period'}</h2>
         </div>
-        <p>Net spending is payments made minus refunds received in the selected period.</p>
+        <p>Net spending is what you paid minus the refunds you received in this period.</p>
       </header>
 
       <div className="analysis-metrics">
@@ -322,7 +322,7 @@ function CurrencyReport({
           <ResponsiveContainer width="100%" height={310}>
             <BarChart
               data={chartData}
-              title={`${currency.currency} ${isRecurring ? 'recurring budget' : 'standalone budget'} chart`}
+              title={`${currency.currency} ${isRecurring ? 'monthly budget' : 'one-time budget'} chart`}
               maxBarSize={36}
               margin={{ top: 10, right: 8, bottom: 0, left: 0 }}
             >
@@ -353,7 +353,7 @@ function CurrencyReport({
         </div>
 
         <div className="analysis-categories">
-          <h3>{isRecurring ? 'Top recurring categories' : 'Top standalone categories'}</h3>
+          <h3>{isRecurring ? 'Top monthly categories' : 'Top one-time categories'}</h3>
           {categories.length === 0 ? (
             <p className="analysis-muted">
               No categories had net spending above zero in this period.
@@ -374,7 +374,7 @@ function CurrencyReport({
       <div className="analysis-table-wrap">
         <table
           className="analysis-table"
-          aria-label={`${currency.currency} monthly ${tab} budget totals`}
+          aria-label={`${currency.currency} ${isRecurring ? 'monthly budgets' : 'one-time budgets'} by month`}
         >
           <thead>
             <tr>
@@ -417,13 +417,13 @@ function FullBudgetTotals({
         <h2 id="full-budget-totals">Full budget totals</h2>
       </div>
       <p className="analysis-section-copy">
-        Budgets starting in {year}. Totals include all payments and refunds linked to each budget,
-        even outside the selected period.
+        For budgets that start in {year}, these totals include every payment and refund, regardless
+        of date.
       </p>
       {budgets.length === 0 ? (
         <EmptyState
-          title={`No standalone budgets start in ${year}`}
-          copy="Payments and refunds for budgets starting in other years can still appear above."
+          title={`No one-time budgets start in ${year}`}
+          copy="The report above can include payments and refunds from budgets that start in other years."
         />
       ) : (
         <div className="analysis-budget-grid">

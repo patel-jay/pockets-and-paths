@@ -11,7 +11,8 @@ This document describes the MVP’s trust boundaries; it is not a claim of produ
   and are revoked on logout. The owner can revoke other sessions, and a password change revokes
   every session except the current one.
 - Registration is invite-only and requires server-side Cloudflare Turnstile verification. Sign-in and registration attempts are throttled with hashed client identifiers.
-- Personal accounts and demo sandboxes share the same viewer-scoped data boundary, while demo reset is explicitly denied to personal sessions.
+- Demo sessions are accepted only when demo mode is enabled and can access only demo profiles.
+- Demo profile creation and reset share a limit of 10 operations per IP address per 15 minutes. Returning to an existing demo profile does not consume this allowance.
 - Demo login, logout, and reset mutations reject cross-origin browser requests.
 - SQL uses prepared statements rather than interpolated user input.
 - Every database operation is scoped to the current viewer.

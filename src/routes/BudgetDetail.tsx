@@ -70,7 +70,9 @@ export function BudgetDetailPage() {
   if (query.isError)
     return <ErrorState message={query.error.message} retry={() => query.refetch()} />;
   const budget = query.data?.budget;
-  if (!budget) return <ErrorState message="That budget does not exist or is unavailable." />;
+  if (!budget) {
+    return <EmptyState title="Budget not found" copy="Open Budgets to pick another one." />;
+  }
   const locale = profile.data?.profile.locale ?? 'en-IN';
   const isArchived = budget.status === 'ARCHIVED';
   const canEditCategories =
@@ -106,7 +108,12 @@ export function BudgetDetailPage() {
   };
 
   const splitEvenly = () => {
-    if (!window.confirm('Replace all category limits with an even split of this budget?')) return;
+    if (
+      !window.confirm(
+        'Split this budget evenly between categories? This replaces their current limits.',
+      )
+    )
+      return;
     splitMutation.mutate();
   };
 
@@ -120,7 +127,7 @@ export function BudgetDetailPage() {
         <div>
           <div className="detail-header__eyebrow">
             <p className="eyebrow">
-              {budget.type === 'MONTHLY' ? 'Recurring monthly' : 'Fixed-date temporary'}
+              {budget.type === 'MONTHLY' ? 'Monthly budget' : 'One-time budget'}
             </p>
             {isArchived && <span className="archived-label">Archived</span>}
           </div>
@@ -169,14 +176,14 @@ export function BudgetDetailPage() {
 
       {isArchived && (
         <div className="archived-budget-notice" role="status">
-          This budget is archived and read-only. Its categories and expenses remain available for
-          reference.
+          This budget is archived. You can still view its expenses and categories. Restore it to
+          make changes.
         </div>
       )}
       {!isArchived && budget.type === 'MONTHLY' && !canEditCategories && (
         <div className="archived-budget-notice" role="status">
-          This month is preserved as recorded. Switch to the current month to change category
-          limits; expenses in this month can still be corrected.
+          You can still edit expenses for this month. Switch to the current month to change category
+          limits.
         </div>
       )}
 
@@ -295,13 +302,13 @@ export function BudgetDetailPage() {
               <strong>
                 {formatMoney(budget.allocated.minor, budget.allocated.currency, locale)}
               </strong>{' '}
-              of {formatMoney(budget.amount.minor, budget.amount.currency, locale)} allocated to
+              of {formatMoney(budget.amount.minor, budget.amount.currency, locale)} assigned to
               category limits
             </span>
             <small>
               {Number(budget.overallocated.minor) > 0
-                ? `${formatMoney(budget.overallocated.minor, budget.overallocated.currency, locale)} overallocated`
-                : `${formatMoney(budget.unallocated.minor, budget.unallocated.currency, locale)} unallocated`}
+                ? `${formatMoney(budget.overallocated.minor, budget.overallocated.currency, locale)} over the total budget`
+                : `${formatMoney(budget.unallocated.minor, budget.unallocated.currency, locale)} left to assign`}
             </small>
           </div>
           <div className="category-layout">
@@ -408,7 +415,11 @@ export function BudgetDetailPage() {
         ) : (
           <EmptyState
             title="No expenses in this budget"
-            copy="Add the first one when you are ready."
+            copy={
+              isArchived
+                ? 'No expenses were recorded before this budget was archived.'
+                : 'Choose Add expense to record your first purchase.'
+            }
           />
         )}
       </section>

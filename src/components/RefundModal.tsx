@@ -76,7 +76,7 @@ export function RefundModal({ open, expense, refund, locale = 'en-IN', onClose }
       open={open}
       onClose={onClose}
       title={refund ? 'Edit refund' : 'Record refund'}
-      description="Record money only after it has returned to you. The original expense will remain in the ledger."
+      description="Record the refund once you receive it. The original expense stays in your budget."
     >
       <div className="refund-source">
         <span>
@@ -120,7 +120,7 @@ export function RefundModal({ open, expense, refund, locale = 'en-IN', onClose }
               />
               <span>
                 <strong>Partial refund</strong>
-                <small>Enter the returned amount</small>
+                <small>Enter the amount you received</small>
               </span>
             </label>
           </fieldset>
@@ -156,7 +156,7 @@ export function RefundModal({ open, expense, refund, locale = 'en-IN', onClose }
               defaultValue={refund?.refundDate ?? todayIso()}
             />
           </span>
-          <small>This date controls which period shows the refund in Analysis.</small>
+          <small>The refund appears in Analysis for the month you received it.</small>
         </label>
 
         <label className="form-field">
@@ -168,7 +168,7 @@ export function RefundModal({ open, expense, refund, locale = 'en-IN', onClose }
             maxLength={300}
             rows={3}
             defaultValue={refund?.notes ?? ''}
-            placeholder="Cancellation reference or anything useful later"
+            placeholder="e.g. Cancellation reference"
           />
         </label>
 

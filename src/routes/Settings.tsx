@@ -62,14 +62,20 @@ export function SettingsPage() {
   };
 
   const resetSession = async () => {
-    if (!window.confirm('Reset this browser’s demo budgets and expenses to the original examples?'))
+    if (
+      !window.confirm(
+        'Replace your demo data with the original examples? Any changes you made in this demo will be lost.',
+      )
+    )
       return;
     setSessionPending('reset');
     setSessionError('');
     try {
       await reset();
     } catch (caught) {
-      setSessionError(caught instanceof Error ? caught.message : 'The demo could not be reset.');
+      setSessionError(
+        caught instanceof Error ? caught.message : 'Couldn’t reset the demo. Try again.',
+      );
     } finally {
       setSessionPending(null);
     }
@@ -81,7 +87,7 @@ export function SettingsPage() {
     try {
       await logout();
     } catch (caught) {
-      setSessionError(caught instanceof Error ? caught.message : 'The demo could not sign out.');
+      setSessionError(caught instanceof Error ? caught.message : 'Couldn’t sign out. Try again.');
     } finally {
       setSessionPending(null);
     }
@@ -121,9 +127,7 @@ export function SettingsPage() {
       const { revoked } = await logoutOtherSessions();
       setAccountSessions((sessions) => sessions.filter((session) => session.current));
       setAccountMessage(
-        revoked
-          ? `${revoked} other session${revoked === 1 ? '' : 's'} signed out.`
-          : 'No other active sessions were found.',
+        revoked ? 'Signed out of your other sessions.' : 'You’re only signed in here.',
       );
     } catch (caught) {
       setAccountError(
@@ -136,11 +140,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Your defaults"
-        title="Settings"
-        copy="Choose the defaults used when you create new plans."
-      />
+      <PageHeader title="Settings" copy="Manage your profile and budget preferences." />
       <section className="settings-card">
         <form className="form-stack" onSubmit={submit}>
           <label className="form-field">
@@ -160,7 +160,7 @@ export function SettingsPage() {
                   <option key={currency}>{currency}</option>
                 ))}
               </select>
-              <small>New budgets start with this currency; existing budgets stay unchanged.</small>
+              <small>This currency applies when you create a new budget.</small>
             </label>
             <label className="form-field form-field--grow">
               <span>Date and number format</span>
@@ -174,16 +174,13 @@ export function SettingsPage() {
           </div>
           {mode === 'demo' ? (
             <div className="notice-card">
-              <strong>Local demo profile</strong>
-              <p>
-                This app creates an anonymous profile for this browser. No email address or
-                third-party sign-in is required.
-              </p>
+              <strong>Demo profile</strong>
+              <p>Use this browser to return to your demo and pick up where you left off.</p>
             </div>
           ) : (
             <div className="notice-card">
               <strong>Personal account</strong>
-              <p>Signed in as {email}. Your plans follow this account across supported devices.</p>
+              <p>Signed in as {email}.</p>
             </div>
           )}
           {mutation.error && (
@@ -206,28 +203,27 @@ export function SettingsPage() {
       </section>
       <section className="settings-card session-card" aria-labelledby="export-title">
         <div>
-          <p className="eyebrow">Your data</p>
-          <h2 id="export-title">Export and backup</h2>
+          <h2 id="export-title">Download your data</h2>
           <p>
-            Download a spreadsheet-friendly expense ledger or a complete JSON copy of your data.
+            Use CSV to open expenses and refunds in a spreadsheet, or JSON to save a copy of your
+            profile, budgets, and transactions.
           </p>
         </div>
         <div className="session-card__actions">
           <a className="secondary-button" href="/api/export?format=csv" download>
             <Download size={16} />
-            Expenses CSV
+            Expenses and refunds (CSV)
           </a>
           <a className="secondary-button" href="/api/export?format=json" download>
             <Download size={16} />
-            Full JSON copy
+            All budgeting data (JSON)
           </a>
         </div>
       </section>
       {mode === 'account' && (
         <section className="settings-card account-security" aria-labelledby="security-title">
           <div>
-            <p className="eyebrow">Account security</p>
-            <h2 id="security-title">Password and sessions</h2>
+            <h2 id="security-title">Password and sign-in</h2>
             <p>
               {accountSessions.length} active session{accountSessions.length === 1 ? '' : 's'}.
               Changing your password also signs out every other device.
@@ -294,15 +290,14 @@ export function SettingsPage() {
       )}
       <section className="settings-card session-card" aria-labelledby="session-title">
         <div>
-          <p className="eyebrow">{mode === 'demo' ? 'Browser sandbox' : 'Account access'}</p>
-          <h2 id="session-title">{mode === 'demo' ? 'Demo session' : 'Personal session'}</h2>
+          <h2 id="session-title">{mode === 'demo' ? 'Manage your demo' : 'Sign out'}</h2>
           {mode === 'demo' ? (
             <p>
-              Your data is isolated from other visitors. Reset it to the original examples or sign
-              out without deleting it.
+              Reset the demo to start over with the original examples. Signing out keeps your
+              changes for your next visit in this browser.
             </p>
           ) : (
-            <p>Sign out on this device without deleting your budgets, categories, or expenses.</p>
+            <p>Sign out on this device. You can access your budgets again when you sign back in.</p>
           )}
         </div>
         <div className="session-card__actions">

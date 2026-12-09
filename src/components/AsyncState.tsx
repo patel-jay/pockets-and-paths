@@ -1,6 +1,6 @@
 import { AlertTriangle, LoaderCircle } from 'lucide-react';
 
-export function LoadingState({ label = 'Loading your plan…' }: { label?: string }) {
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="state-card" role="status">
       <LoaderCircle className="spin" size={24} />
@@ -14,7 +14,7 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
     <div className="state-card state-card--error" role="alert">
       <AlertTriangle size={24} />
       <div>
-        <strong>We couldn’t load this view.</strong>
+        <strong>Couldn’t load this content</strong>
         <p>{message}</p>
       </div>
       {retry && (

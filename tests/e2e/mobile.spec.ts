@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { uniqueTestAddress } from '../test-address';
 
-test.use({ viewport: { width: 320, height: 568 } });
+test.use({
+  viewport: { width: 320, height: 568 },
+  extraHTTPHeaders: { 'CF-Connecting-IP': uniqueTestAddress() },
+});
 
 test('keeps the complete budgeting flow usable at the minimum mobile width', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Sign in to the demo' })).toBeVisible();
-  await page.getByRole('button', { name: 'Enter demo account' }).click();
+  await page.getByRole('button', { name: 'Enter demo' }).click();
   await expect(page.getByRole('heading', { name: /Welcome back, Alex/ })).toBeVisible();
 
   const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
@@ -112,7 +116,7 @@ test('keeps the complete budgeting flow usable at the minimum mobile width', asy
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await mobileNav.getByRole('link', { name: 'Analysis', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
-  for (const label of ['Recurring budgets', 'Standalone budgets']) {
+  for (const label of ['Monthly budgets', 'One-time budgets']) {
     const tab = page.getByRole('tab', { name: label });
     await tab.click();
     await expect(page.getByRole('tabpanel', { name: label })).toBeVisible();

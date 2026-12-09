@@ -48,8 +48,9 @@ export function buildSeedTimeline(now = new Date()) {
 export async function seedViewer(
   db: D1Database,
   viewerId: string,
-  now = new Date(),
+  { reset = false }: { reset?: boolean } = {},
 ): Promise<void> {
+  const now = new Date();
   const timestamp = now.toISOString();
   const timeline = buildSeedTimeline(now);
   const monthlyBudgetId = crypto.randomUUID();
@@ -171,6 +172,13 @@ export async function seedViewer(
   ];
 
   await db.batch([
+    ...(reset
+      ? [
+          // Remove expenses before deleting their monthly periods through the profile cascade.
+          db.prepare('DELETE FROM expenses WHERE viewer_id = ?').bind(viewerId),
+          db.prepare('DELETE FROM profiles WHERE viewer_id = ?').bind(viewerId),
+        ]
+      : []),
     db
       .prepare(
         `INSERT INTO profiles (viewer_id, display_name, base_currency, locale, created_at)

@@ -44,12 +44,10 @@ function normalizeRefundDetails(
 ) {
   const refundDate = requireIsoDate(refundDateValue, 'Refund date');
   if (refundDate < expenseDate) {
-    throw new DomainError('The refund date cannot be before the original expense date.');
+    throw new DomainError('Choose a refund date on or after the original expense date.');
   }
   if (refundDate > new Date().toISOString().slice(0, 10)) {
-    throw new DomainError(
-      'Record the refund after it is received; the date cannot be in the future.',
-    );
+    throw new DomainError('Enter the date you received the refund. It must be today or earlier.');
   }
   return {
     refundDate,
@@ -84,7 +82,7 @@ export async function createRefund(
       ? remainingMinor
       : requirePositiveMinor(input.amountMinor ?? '', 'Refund amount');
   if (amountMinor > remainingMinor) {
-    throw new DomainError('The refund cannot exceed the remaining refundable amount.');
+    throw new DomainError('Enter a refund amount within the amount still available.');
   }
 
   const id = crypto.randomUUID();
@@ -114,7 +112,9 @@ export async function createRefund(
     )
     .run();
   if (result.meta.changes !== 1) {
-    throw new DomainError('The refundable amount changed. Review the expense and try again.');
+    throw new DomainError(
+      'The amount available to refund changed. Check the expense and try again.',
+    );
   }
 
   const refund = await getRefund(db, viewerId, id);
@@ -158,7 +158,7 @@ export async function updateRefund(
     )
     .run();
   if (result.meta.changes !== 1) {
-    throw new DomainError('The refund cannot exceed the remaining refundable amount.');
+    throw new DomainError('Enter a refund amount within the amount still available.');
   }
 
   const refund = await getRefund(db, viewerId, input.refundId);

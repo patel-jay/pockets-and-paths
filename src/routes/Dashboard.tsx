@@ -118,7 +118,7 @@ export function Dashboard() {
           })}
         </div>
         <p className="summary-card__note">
-          Includes active and upcoming plans in their own currencies—no exchange-rate estimates.
+          Totals include active and upcoming budgets, shown separately for each currency.
         </p>
         <div className="summary-card__path" aria-hidden="true">
           <span />
@@ -129,7 +129,6 @@ export function Dashboard() {
       <section className="section-block" aria-labelledby="budgets-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Current and upcoming</p>
             <h2 id="budgets-title">Your plans</h2>
           </div>
           <div className="section-heading__actions">
@@ -158,7 +157,7 @@ export function Dashboard() {
                 <Plus size={21} />
               </span>
               <strong>Create a budget</strong>
-              <small>Monthly or fixed-date</small>
+              <small>Monthly or one-time</small>
             </button>
           )}
         </div>
@@ -167,7 +166,6 @@ export function Dashboard() {
       <section className="activity-card" aria-labelledby="activity-title">
         <div className="section-heading section-heading--compact">
           <div>
-            <p className="eyebrow">Latest activity</p>
             <h2 id="activity-title">Recent expenses</h2>
           </div>
           <Link className="text-button" to="/expenses">

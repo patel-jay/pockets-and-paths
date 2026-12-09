@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequest, type APIRequestContext } from '@playwright/test';
+import { uniqueTestAddress } from '../test-address';
 
 const DEMO_CREDENTIALS = {
   email: 'demo@pocketsandpaths.app',
@@ -9,6 +10,13 @@ type GraphQLBody<T> = {
   data?: T;
   errors?: { message: string }[];
 };
+
+function newDemoContext(request: APIRequest, address = uniqueTestAddress()) {
+  return request.newContext({
+    baseURL: 'http://127.0.0.1:4173',
+    extraHTTPHeaders: { 'CF-Connecting-IP': address },
+  });
+}
 
 async function login(api: APIRequestContext) {
   const response = await api.post('/api/auth/demo-login', { data: DEMO_CREDENTIALS });
@@ -52,10 +60,41 @@ const budgetsQuery = `
   }
 `;
 
+test('limits demo creation and resets together while letting existing demos sign in', async ({
+  playwright,
+}) => {
+  const address = uniqueTestAddress();
+  const demo = await newDemoContext(playwright.request, address);
+  const newBrowser = await newDemoContext(playwright.request, address);
+  const otherAddress = await newDemoContext(playwright.request);
+
+  try {
+    await login(demo);
+    const resets = await Promise.all(
+      Array.from({ length: 10 }, () => demo.post('/api/auth/reset', { data: {} })),
+    );
+    expect(resets.map((response) => response.status()).sort()).toEqual([
+      ...Array.from({ length: 9 }, () => 200),
+      429,
+    ]);
+
+    const blocked = await newBrowser.post('/api/auth/demo-login', { data: DEMO_CREDENTIALS });
+    expect(blocked.status()).toBe(429);
+    expect(Number(blocked.headers()['retry-after'])).toBeGreaterThan(0);
+
+    const logout = await demo.post('/api/auth/logout', { data: {} });
+    expect(logout.ok()).toBe(true);
+    await login(demo);
+    await login(otherAddress);
+  } finally {
+    await Promise.all([demo.dispose(), newBrowser.dispose(), otherAddress.dispose()]);
+  }
+});
+
 test('updates, archives, and restores a budget without losing its history', async ({
   playwright,
 }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -239,7 +278,7 @@ test('updates, archives, and restores a budget without losing its history', asyn
 });
 
 test('keeps every seeded expense attached to a category in its budget', async ({ playwright }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -329,7 +368,7 @@ test('keeps every seeded expense attached to a category in its budget', async ({
 });
 
 test('persists and validates a category icon choice', async ({ playwright }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -417,8 +456,8 @@ test('persists and validates a category icon choice', async ({ playwright }) => 
 test('keeps each browser viewer isolated across database queries and mutations', async ({
   playwright,
 }) => {
-  const viewerA = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
-  const viewerB = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const viewerA = await newDemoContext(playwright.request);
+  const viewerB = await newDemoContext(playwright.request);
 
   try {
     await Promise.all([login(viewerA), login(viewerB)]);
@@ -459,8 +498,8 @@ test('keeps each browser viewer isolated across database queries and mutations',
 });
 
 test('rejects a category owned by another viewer', async ({ playwright }) => {
-  const viewerA = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
-  const viewerB = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const viewerA = await newDemoContext(playwright.request);
+  const viewerB = await newDemoContext(playwright.request);
 
   try {
     await Promise.all([login(viewerA), login(viewerB)]);
@@ -503,7 +542,7 @@ test('rejects a category owned by another viewer', async ({ playwright }) => {
 });
 
 test('previews and records an expense beyond the overall budget', async ({ playwright }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -594,7 +633,7 @@ test('previews and records an expense beyond the overall budget', async ({ playw
 test('moves edited expenses between monthly periods and pages the ledger', async ({
   playwright,
 }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -763,7 +802,7 @@ test('moves edited expenses between monthly periods and pages the ledger', async
 test('separates recurring and standalone analysis without losing advance payments', async ({
   playwright,
 }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);
@@ -1043,7 +1082,7 @@ test('separates recurring and standalone analysis without losing advance payment
 });
 
 test('records, edits, and removes partial and full refunds safely', async ({ playwright }) => {
-  const api = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const api = await newDemoContext(playwright.request);
 
   try {
     await login(api);

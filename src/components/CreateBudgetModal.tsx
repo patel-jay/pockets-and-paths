@@ -32,7 +32,9 @@ export function CreateBudgetModal({ open, onClose }: Props) {
     try {
       const startDate = String(form.get('startDate'));
       const endDate = type === 'TEMPORARY' ? String(form.get('endDate')) : null;
-      if (endDate && endDate < startDate) throw new Error('End date must be after the start date.');
+      if (endDate && endDate < startDate) {
+        throw new Error('Choose an end date on or after the start date.');
+      }
       mutation.mutate({
         name: String(form.get('name')).trim(),
         type,
@@ -49,12 +51,7 @@ export function CreateBudgetModal({ open, onClose }: Props) {
   const mutationError = mutation.error instanceof Error ? mutation.error.message : '';
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Create a budget"
-      description="Run an everyday plan and a fixed-date journey side by side."
-    >
+    <Modal open={open} onClose={onClose} title="Create a budget">
       <form className="form-stack" onSubmit={submit}>
         <fieldset className="choice-grid">
           <legend>Budget type</legend>
@@ -69,7 +66,7 @@ export function CreateBudgetModal({ open, onClose }: Props) {
             <CircleDollarSign size={21} />
             <span>
               <strong>Monthly</strong>
-              <small>Recurring everyday plan</small>
+              <small>Repeats every month</small>
             </span>
           </label>
           <label
@@ -84,8 +81,8 @@ export function CreateBudgetModal({ open, onClose }: Props) {
             />
             <Route size={21} />
             <span>
-              <strong>Temporary</strong>
-              <small>Trip, event or move</small>
+              <strong>One-time</strong>
+              <small>For a trip, event, or move</small>
             </span>
           </label>
         </fieldset>

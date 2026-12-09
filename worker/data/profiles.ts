@@ -1,11 +1,5 @@
 import type { ProfileRow, UpdateProfileInput } from '../types';
-import { seedViewer } from './seed';
 import { requireCurrency, requireLocale, requireText } from './validation';
-
-export async function ensureViewer(db: D1Database, viewerId: string): Promise<void> {
-  if (await viewerExists(db, viewerId)) return;
-  await seedViewer(db, viewerId);
-}
 
 export async function getProfile(db: D1Database, viewerId: string): Promise<ProfileRow> {
   const profile = await db
@@ -17,20 +11,15 @@ export async function getProfile(db: D1Database, viewerId: string): Promise<Prof
   return profile;
 }
 
-export async function viewerExists(db: D1Database, viewerId: string): Promise<boolean> {
-  const profile = await db
-    .prepare('SELECT viewer_id FROM profiles WHERE viewer_id = ?')
+export async function getDemoProfile(db: D1Database, viewerId: string): Promise<ProfileRow | null> {
+  return db
+    .prepare(
+      `SELECT p.* FROM profiles p
+       WHERE p.viewer_id = ?
+         AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = p.viewer_id)`,
+    )
     .bind(viewerId)
-    .first<{ viewer_id: string }>();
-  return Boolean(profile);
-}
-
-export async function resetViewer(db: D1Database, viewerId: string): Promise<void> {
-  // Monthly period references are intentionally restrictive; remove ledger rows first so
-  // the profile cascade can safely clear budgets and their historical snapshots.
-  await db.prepare('DELETE FROM expenses WHERE viewer_id = ?').bind(viewerId).run();
-  await db.prepare('DELETE FROM profiles WHERE viewer_id = ?').bind(viewerId).run();
-  await seedViewer(db, viewerId);
+    .first<ProfileRow>();
 }
 
 export async function updateProfile(

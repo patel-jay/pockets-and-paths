@@ -14,7 +14,7 @@ export function BudgetsPage() {
     return <LoadingState label="Loading budgets…" />;
   if (budgets.isError || archivedBudgets.isError) {
     const message =
-      budgets.error?.message ?? archivedBudgets.error?.message ?? 'Budgets unavailable.';
+      budgets.error?.message ?? archivedBudgets.error?.message ?? 'Couldn’t load your budgets.';
     return (
       <ErrorState
         message={message}
@@ -27,12 +27,7 @@ export function BudgetsPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Plans for every pace"
-        title="Budgets"
-        copy="Keep daily life moving while you save and spend for temporary journeys."
-        action="budget"
-      />
+      <PageHeader title="Budgets" action="budget" />
       {budgets.data?.budgets.length ? (
         <div className="budget-grid budget-grid--page">
           {budgets.data.budgets.map((budget) => (
@@ -43,20 +38,19 @@ export function BudgetsPage() {
               <Plus size={21} />
             </span>
             <strong>Create another budget</strong>
-            <small>Monthly or fixed-date</small>
+            <small>Monthly or one-time</small>
           </button>
         </div>
       ) : (
         <EmptyState
           title="No open budgets"
-          copy="Create a monthly plan or a fixed-date journey budget to begin."
+          copy="Choose New budget to make a monthly budget or plan for a trip or event."
         />
       )}
       {archived.length > 0 && (
         <section className="archived-budgets" aria-labelledby="archived-budgets-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Saved history</p>
               <h2 id="archived-budgets-title">Archived budgets</h2>
             </div>
             <span className="section-count">

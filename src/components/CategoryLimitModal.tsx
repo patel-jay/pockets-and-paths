@@ -51,12 +51,7 @@ export function CategoryLimitModal({ category, budgetId, currency, open, onClose
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={`Edit ${category.name}`}
-      description="Choose how this category looks and optionally set a planning limit."
-    >
+    <Modal open={open} onClose={onClose} title={`Edit ${category.name}`}>
       <form className="form-stack" onSubmit={submit}>
         <label className="form-field">
           <span>
@@ -69,6 +64,7 @@ export function CategoryLimitModal({ category, budgetId, currency, open, onClose
             defaultValue={category.limit ? minorToMajorInput(category.limit.minor, currency) : ''}
             placeholder="No category limit"
           />
+          <small>Leave this blank to remove the limit.</small>
         </label>
         <div className="category-appearance-fields">
           <div className="form-field">

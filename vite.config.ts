@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Pockets & Paths',
         short_name: 'Pockets',
-        description: 'A multi-currency budget planner for everyday life and temporary journeys.',
+        description: 'Plan monthly budgets, trips, and events in the currencies you use.',
         theme_color: '#173b36',
         background_color: '#f3f0e9',
         display: 'standalone',

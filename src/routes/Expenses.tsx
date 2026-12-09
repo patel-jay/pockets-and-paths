@@ -34,20 +34,13 @@ export function ExpensesPage() {
     ...(archivedBudgets.data?.archivedBudgets ?? []),
   ];
   const selectedBudget = allBudgets.find((budget) => budget.id === budgetId);
+  const hasFilters = Object.values(filter).some(Boolean);
 
-  if (expenses.isLoading || budgets.isLoading || archivedBudgets.isLoading)
+  if (budgets.isLoading || archivedBudgets.isLoading)
     return <LoadingState label="Loading expenses…" />;
-  if (expenses.isError)
-    return <ErrorState message={expenses.error.message} retry={() => expenses.refetch()} />;
-
   return (
     <>
-      <PageHeader
-        eyebrow="One clear ledger"
-        title="Expenses"
-        copy="Everyday purchases and journey costs, kept in each budget’s currency."
-        action="expense"
-      />
+      <PageHeader title="Expenses" action="expense" />
       <section className="ledger-filters" aria-label="Expense filters">
         <div className="ledger-filters__heading">
           <Filter size={17} />
@@ -122,7 +115,9 @@ export function ExpensesPage() {
         </button>
       </section>
       <section className="activity-card activity-card--page" aria-label="All expenses">
-        {items.length ? (
+        {expenses.isLoading ? (
+          <LoadingState label="Loading expenses…" />
+        ) : items.length ? (
           <>
             <ExpenseList
               expenses={items}
@@ -130,6 +125,11 @@ export function ExpensesPage() {
               editable
               onEdit={setEditingExpense}
             />
+            {expenses.isFetchNextPageError && (
+              <p className="panel-error" role="alert">
+                Couldn’t load more expenses. Try again.
+              </p>
+            )}
             {expenses.hasNextPage && (
               <div className="ledger-load-more">
                 <button
@@ -143,10 +143,16 @@ export function ExpensesPage() {
               </div>
             )}
           </>
+        ) : expenses.isError ? (
+          <ErrorState message={expenses.error.message} retry={() => expenses.refetch()} />
         ) : (
           <EmptyState
-            title="No expenses yet"
-            copy="Add your first expense and it will appear here."
+            title={hasFilters ? 'No matching expenses' : 'No expenses yet'}
+            copy={
+              hasFilters
+                ? 'Try changing your search or clearing the filters.'
+                : 'Choose Add expense to record your first purchase.'
+            }
           />
         )}
       </section>

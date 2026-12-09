@@ -53,7 +53,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       email,
       login: async (email, password) => {
         const session = await loginToAccount(email, password);
-        if (!session.authenticated) throw new Error('Your account session could not be opened.');
+        if (!session.authenticated) throw new Error('Couldn’t sign in. Try again.');
         queryClient.clear();
         setProfile(session.profile);
         setMode(session.mode);
@@ -61,7 +61,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       },
       loginDemo: async (email, password) => {
         const session = await loginToDemo(email, password);
-        if (!session.authenticated) throw new Error('The demo session could not be opened.');
+        if (!session.authenticated) throw new Error('Couldn’t open the demo. Try again.');
         queryClient.clear();
         setProfile(session.profile);
         setMode(session.mode);
@@ -69,7 +69,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       },
       register: async (input) => {
         const session = await registerAccount(input);
-        if (!session.authenticated) throw new Error('Your account could not be created.');
+        if (!session.authenticated) throw new Error('Couldn’t create your account. Try again.');
         queryClient.clear();
         setProfile(session.profile);
         setMode(session.mode);
@@ -94,7 +94,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={value}>
       {loading ? (
         <div className="auth-loading">
-          <LoadingState label="Checking your session…" />
+          <LoadingState label="Checking whether you’re signed in…" />
         </div>
       ) : profile ? (
         children

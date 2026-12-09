@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 type ModalProps = {
   open: boolean;
   title: string;
-  description: string;
+  description?: string;
   onClose: () => void;
   children: ReactNode;
 };
@@ -47,7 +47,7 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
       ref={dialogRef}
       className="modal-layer"
       aria-labelledby={titleId}
-      aria-describedby={descriptionId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onCloseRef.current();
@@ -59,9 +59,8 @@ export function Modal({ open, title, description, onClose, children }: ModalProp
       <section className="modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <header className="modal-card__header">
           <div>
-            <p className="eyebrow">Pockets & Paths</p>
             <h2 id={titleId}>{title}</h2>
-            <p id={descriptionId}>{description}</p>
+            {description && <p id={descriptionId}>{description}</p>}
           </div>
           <button className="icon-button" type="button" aria-label="Close" onClick={onClose}>
             <X size={20} />

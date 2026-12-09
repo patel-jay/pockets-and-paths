@@ -28,16 +28,19 @@ export function parseMajorToMinor(value: string, currency: string): string {
   const pattern = digits === 0 ? /^\d+$/ : new RegExp(`^\\d+(?:\\.\\d{0,${digits}})?$`);
 
   if (!pattern.test(normalized)) {
-    throw new Error(`Enter a valid amount with up to ${digits} decimal places.`);
+    throw new Error(
+      digits === 0
+        ? `Enter a valid amount in whole ${currency.toUpperCase()}.`
+        : `Enter a valid amount with up to ${digits} decimal places.`,
+    );
   }
 
   const [whole, fraction = ''] = normalized.split('.');
   const paddedFraction = fraction.padEnd(digits, '0');
   const minor = BigInt(whole) * 10n ** BigInt(digits) + BigInt(paddedFraction || '0');
 
-  if (minor <= 0n || minor > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error('Enter an amount greater than zero and within the supported range.');
-  }
+  if (minor <= 0n) throw new Error('Enter an amount greater than zero.');
+  if (minor > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Enter a smaller amount.');
 
   return minor.toString();
 }

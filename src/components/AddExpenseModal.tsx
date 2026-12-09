@@ -11,7 +11,7 @@ import { formatMoney, minorToMajorInput, parseMajorToMinor, todayIso } from '../
 import { useBudgets } from '../lib/queries';
 import type { Expense, ExpenseImpact } from '../types/app';
 import type { AddExpenseInput, ExpenseImpactInput } from '../types/inputs';
-import { ErrorState, LoadingState } from './AsyncState';
+import { EmptyState, ErrorState, LoadingState } from './AsyncState';
 import { Modal } from './Modal';
 
 type Props = {
@@ -76,7 +76,7 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
         );
       }
       if (expense?.refunds.some((refund) => input.expenseDate > refund.refundDate)) {
-        throw new Error('The expense date cannot be after one of its recorded refunds.');
+        throw new Error('Choose an expense date on or before its earliest refund.');
       }
       const fingerprint = JSON.stringify(input);
       if (warning?.fingerprint === fingerprint) {
@@ -102,7 +102,7 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
           },
           onError: (caught) => {
             setError(
-              caught instanceof Error ? caught.message : 'The expense could not be checked.',
+              caught instanceof Error ? caught.message : 'Couldn’t check the budget. Try again.',
             );
           },
         },
@@ -115,15 +115,13 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
   const mutationError = mutation.error instanceof Error ? mutation.error.message : '';
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={expense ? 'Edit expense' : 'Add an expense'}
-      description="The expense date decides which monthly period and yearly cash-flow report receives the spending."
-    >
+    <Modal open={open} onClose={onClose} title={expense ? 'Edit expense' : 'Add an expense'}>
       {budgetsQuery.isLoading && <LoadingState label="Loading budgets…" />}
       {budgetsQuery.isError && (
         <ErrorState message={budgetsQuery.error.message} retry={() => budgetsQuery.refetch()} />
+      )}
+      {budgetsQuery.isSuccess && budgets.length === 0 && (
+        <EmptyState title="No open budgets" copy="Create a budget before adding an expense." />
       )}
       {budgets.length > 0 && (
         <form className="form-stack" onSubmit={submit}>
@@ -143,7 +141,7 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
                 </option>
               ))}
             </select>
-            {expense && <small>Delete and re-add the expense to move it to another budget.</small>}
+            {expense && <small>Expenses stay in the budget where you added them.</small>}
           </label>
 
           <div className="form-row">
@@ -187,11 +185,13 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
                 expense ? minorToMajorInput(expense.amount.minor, expense.amount.currency) : ''
               }
             />
-            <small>
-              The currency is set by {selectedBudget?.name}.
-              {expense?.refundStatus &&
-                ` At least ${formatMoney(expense.refundedAmount.minor, expense.refundedAmount.currency)} must remain recorded.`}
-            </small>
+            {expense?.refundStatus && (
+              <small>
+                Keep the amount at or above the{' '}
+                {formatMoney(expense.refundedAmount.minor, expense.refundedAmount.currency)} already
+                refunded.
+              </small>
+            )}
           </label>
 
           <label className="form-field">
@@ -218,7 +218,7 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
               </small>
             )}
             {selectedBudget?.type === 'TEMPORARY' && (
-              <small>Use the actual payment date for advance bookings and later settlements.</small>
+              <small>Use the date you paid, even if it falls outside the budget dates.</small>
             )}
           </label>
           <label className="form-field">
@@ -229,14 +229,14 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
               name="notes"
               maxLength={300}
               rows={3}
-              placeholder="Booking reference, who joined, or anything useful later"
+              placeholder="e.g. Booking reference"
               defaultValue={expense?.notes ?? ''}
             />
           </label>
 
           {warning && (
             <div className="overspend-warning" role="alert">
-              <strong>This expense goes beyond the current plan.</strong>
+              <strong>This expense would put you over a limit.</strong>
               {warning.impact.categoryWillOverspend && warning.impact.categoryOverspent && (
                 <p>
                   {warning.impact.categoryName} will be{' '}
@@ -249,17 +249,15 @@ export function AddExpenseModal({ open, onClose, preferredBudgetId, expense }: P
               )}
               {warning.impact.budgetWillOverspend && (
                 <p>
-                  The budget will be{' '}
+                  You’ll be{' '}
                   {formatMoney(
                     warning.impact.budgetOverspent.minor,
                     warning.impact.budgetOverspent.currency,
                   )}{' '}
-                  over overall.
+                  over the total budget.
                 </p>
               )}
-              <small>
-                You can still record it—budgets guide spending rather than block reality.
-              </small>
+              <small>You can still save this expense.</small>
             </div>
           )}
 

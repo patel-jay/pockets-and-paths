@@ -5,7 +5,9 @@ import { isCategoryIconKey, type CategoryIconKey } from '../../shared/category-i
 export function requireText(value: string, label: string, maxLength: number): string {
   const normalized = value.trim();
   if (!normalized) throw new DomainError(`${label} is required.`);
-  if (normalized.length > maxLength) throw new DomainError(`${label} is too long.`);
+  if (normalized.length > maxLength) {
+    throw new DomainError(`${label} must be ${maxLength} characters or fewer.`);
+  }
   return normalized;
 }
 
@@ -16,7 +18,9 @@ export function optionalText(
 ): string | null {
   const normalized = value?.trim() ?? '';
   if (!normalized) return null;
-  if (normalized.length > maxLength) throw new DomainError(`${label} is too long.`);
+  if (normalized.length > maxLength) {
+    throw new DomainError(`${label} must be ${maxLength} characters or fewer.`);
+  }
   return normalized;
 }
 
@@ -34,7 +38,7 @@ export function requireIsoDate(value: string, label: string): string {
 export function requirePositiveMinor(value: string, label: string): number {
   const amount = Number(value);
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(amount) || amount <= 0) {
-    throw new DomainError(`${label} must be a positive amount.`);
+    throw new DomainError(`${label} must be a valid amount greater than zero.`);
   }
   return amount;
 }
@@ -49,7 +53,7 @@ export function optionalPositiveMinor(
 export function requireCurrency(value: string): string {
   const currency = value.toUpperCase();
   if (!isSupportedBudgetCurrency(currency)) {
-    throw new DomainError('Choose a supported currency.');
+    throw new DomainError('Choose a currency from the list.');
   }
   return currency;
 }
@@ -68,7 +72,7 @@ export function requireCategoryIcon(value: string): CategoryIconKey {
 
 export function requireLocale(value: string): string {
   if (!/^en-(IN|GB|US)$|^de-DE$/.test(value)) {
-    throw new DomainError('Choose a supported locale.');
+    throw new DomainError('Choose a date and number format from the list.');
   }
   return value;
 }

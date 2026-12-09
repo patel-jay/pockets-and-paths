@@ -64,7 +64,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
       const startDate = String(form.get('startDate'));
       const endDate = budget.type === 'TEMPORARY' ? String(form.get('endDate')) : null;
       if (endDate && endDate < startDate) {
-        throw new Error('End date must be on or after the start date.');
+        throw new Error('Choose an end date on or after the start date.');
       }
       updateMutation.mutate({
         budgetId: budget.id,
@@ -85,21 +85,12 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
   const isArchived = budget.status === 'ARCHIVED';
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Edit budget"
-      description={
-        isArchived
-          ? 'Restore this budget before changing its details.'
-          : 'Update the plan details without changing its currency or type.'
-      }
-    >
+    <Modal open={open} onClose={onClose} title="Edit budget">
       <form className="form-stack" onSubmit={submit}>
         <div className="budget-fixed-details" aria-label="Fixed budget details">
           <div>
             <span>Budget type</span>
-            <strong>{budget.type === 'MONTHLY' ? 'Monthly' : 'Temporary'}</strong>
+            <strong>{budget.type === 'MONTHLY' ? 'Monthly' : 'One-time'}</strong>
           </div>
           <div>
             <span>Currency</span>
@@ -107,7 +98,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
           </div>
         </div>
         <small className="form-note">
-          Type and currency stay fixed so existing categories and expenses remain consistent.
+          The budget type and currency are set when you create the budget.
         </small>
 
         <fieldset className="form-fieldset" disabled={isArchived}>
@@ -169,7 +160,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
           <>
             <div>
               <strong>Archived budget</strong>
-              <p>Restore it to edit the plan or add new expenses.</p>
+              <p>Restore this budget to edit it or add expenses.</p>
             </div>
             <button
               className="secondary-button"
@@ -185,9 +176,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
           <div className="archive-confirmation">
             <div>
               <strong>Archive this budget?</strong>
-              <p>
-                It will become read-only and move to Archived budgets. You can restore it later.
-              </p>
+              <p>It will move to Archived budgets. Restore it any time to make changes.</p>
             </div>
             <div>
               <button
@@ -211,7 +200,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
           <>
             <div>
               <strong>Finished with this budget?</strong>
-              <p>Archive it to keep the history without showing it in your current plans.</p>
+              <p>Move this budget out of your current plans and keep its history.</p>
             </div>
             <button className="danger-button" type="button" onClick={() => setConfirmArchive(true)}>
               <Archive size={17} />

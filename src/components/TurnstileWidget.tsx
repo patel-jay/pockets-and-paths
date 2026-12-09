@@ -93,12 +93,12 @@ export function TurnstileWidget({
           'expired-callback': () => onToken(''),
           'error-callback': () => {
             onToken('');
-            setError('Human verification needs another try.');
+            setError('The security check didn’t finish. Try again.');
           },
         });
       })
       .catch(() => {
-        if (active) setError('Human verification could not load.');
+        if (active) setError('Couldn’t load the security check. Try again.');
       });
 
     return () => {
@@ -121,7 +121,7 @@ export function TurnstileWidget({
               setAttempt((value) => value + 1);
             }}
           >
-            Retry verification
+            Retry security check
           </button>
         </div>
       )}

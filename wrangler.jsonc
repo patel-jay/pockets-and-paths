@@ -33,7 +33,7 @@
         {
           "binding": "DB",
           "database_name": "pockets-and-paths-demo",
-          "database_id": "00000000-0000-4000-8000-000000000000",
+          "database_id": "7d7c89ce-8046-4b70-871d-431d66988cea",
           "migrations_dir": "migrations",
         },
       ],
