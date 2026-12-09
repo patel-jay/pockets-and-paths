@@ -29,8 +29,8 @@ Pockets & Paths lets one person run a recurring monthly plan alongside any numbe
 - Optional category limits show spent, remaining, and overspent percentages without forcing every category into an allocation.
 - Expenses are never blocked by an exhausted plan; the app warns first, then records reality and shows the true overspend.
 - The dashboard groups remaining and overspent balances by currency instead of presenting a misleading converted total.
-- Yearly analysis separates recurring and standalone budgets, with their own charts and top
-  categories. Both views support a month filter, and standalone budgets also show full budget totals.
+- Budget analysis compares planned and actual spending. Monthly budgets have year and period
+  filters. One-time budgets show full totals and top categories across all dates.
 - Responsive SPA navigation and an installable PWA shell work across phones and larger screens.
 - A dummy login opens an isolated, cookie-backed demo profile for each browser, with logout and reset controls.
 - Invite-only personal accounts keep durable data available across devices without opening public registration.

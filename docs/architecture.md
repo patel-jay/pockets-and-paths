@@ -69,10 +69,9 @@ Migration `0008` adds received refunds as child records of expenses. Aggregate r
 from budget and category spending, while explicit application checks prevent over-refunding and
 protect an expense until its refunds are removed.
 
-Yearly analysis is assembled in `worker/data/analysis.ts`. The recurring and standalone tabs use
-separate category rankings within each reporting currency. Period totals follow expense and refund
-received dates. Full standalone budget totals select budgets by start year and include every linked
-payment and refund.
+Budget analysis is assembled in `worker/data/analysis.ts`. The monthly report groups expenses and
+refunds by transaction date. The one-time report includes budgets from every year and counts every
+linked payment and refund in full-budget totals. Both reports rank categories separately by currency.
 
 ### Testing
 

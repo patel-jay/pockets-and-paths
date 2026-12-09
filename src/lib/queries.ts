@@ -7,6 +7,7 @@ import {
   expensesQuery,
   expensePageQuery,
   graphqlRequest,
+  oneTimeBudgetAnalysisQuery,
   profileQuery,
   yearAnalysisQuery,
 } from './graphql';
@@ -21,6 +22,7 @@ export const queryKeys = {
   profile: ['profile'] as const,
   yearAnalyses: ['year-analysis'] as const,
   yearAnalysis: (year: number) => ['year-analysis', year] as const,
+  oneTimeBudgetAnalysis: ['one-time-budget-analysis'] as const,
 };
 
 export function useDashboard() {
@@ -80,9 +82,18 @@ export function useProfile() {
   });
 }
 
-export function useYearAnalysis(year: number) {
+export function useYearAnalysis(year: number, enabled = true) {
   return useQuery({
     queryKey: queryKeys.yearAnalysis(year),
     queryFn: () => graphqlRequest(yearAnalysisQuery, { year }),
+    enabled,
+  });
+}
+
+export function useOneTimeBudgetAnalysis(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.oneTimeBudgetAnalysis,
+    queryFn: () => graphqlRequest(oneTimeBudgetAnalysisQuery),
+    enabled,
   });
 }

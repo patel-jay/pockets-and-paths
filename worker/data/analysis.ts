@@ -2,6 +2,7 @@ import { DomainError } from '../errors';
 import type {
   BudgetStatus,
   BudgetType,
+  OneTimeBudgetAnalysis,
   YearAnalysis,
   YearCategoryTotal,
   YearCurrencyAnalysis,
@@ -25,7 +26,7 @@ interface StandaloneAmountRow extends AmountRow {
   refunded_minor: number;
 }
 
-interface TripRow {
+interface OneTimeBudgetRow {
   id: string;
   name: string;
   reporting_currency: string;
@@ -36,7 +37,6 @@ interface TripRow {
   gross_spent_minor: number;
   refunded_minor: number;
   spent_minor: number;
-  cash_flow_in_year_minor: number;
 }
 
 function requireReportYear(year: number): number {
@@ -96,6 +96,106 @@ function createCurrencyAnalysis(
 
 function monthNumber(month: string): number {
   return Number(month.slice(5, 7));
+}
+
+function budgetTotals(budget: OneTimeBudgetRow) {
+  const plannedMinor = Number(budget.amount_minor);
+  const spentMinor = Number(budget.spent_minor);
+  return {
+    id: budget.id,
+    name: budget.name,
+    currency: budget.reporting_currency,
+    startDate: budget.start_date,
+    endDate: budget.end_date,
+    status: budget.status,
+    plannedMinor,
+    grossSpentMinor: Number(budget.gross_spent_minor),
+    refundedMinor: Number(budget.refunded_minor),
+    spentMinor,
+    remainingMinor: Math.max(plannedMinor - spentMinor, 0),
+    overspentMinor: Math.max(spentMinor - plannedMinor, 0),
+  };
+}
+
+export async function getOneTimeBudgetAnalysis(
+  db: D1Database,
+  viewerId: string,
+): Promise<OneTimeBudgetAnalysis> {
+  const [budgetRows, categoryRows] = await Promise.all([
+    db
+      .prepare(
+        `WITH spending AS (
+           SELECT e.budget_id,
+                  SUM(e.converted_amount_minor) AS paid,
+                  SUM(COALESCE((
+                    SELECT SUM(r.amount_minor) FROM refunds r
+                    WHERE r.expense_id = e.id AND r.viewer_id = e.viewer_id
+                  ), 0)) AS refunded
+           FROM expenses e
+           JOIN budgets b ON b.id = e.budget_id AND b.viewer_id = e.viewer_id
+           WHERE e.viewer_id = ? AND b.type = 'TEMPORARY'
+           GROUP BY e.budget_id
+         )
+         SELECT b.id, b.name, b.reporting_currency, b.start_date, b.end_date, b.status,
+                b.amount_minor, COALESCE(s.paid, 0) AS gross_spent_minor,
+                COALESCE(s.refunded, 0) AS refunded_minor,
+                COALESCE(s.paid - s.refunded, 0) AS spent_minor
+         FROM budgets b
+         LEFT JOIN spending s ON s.budget_id = b.id
+         WHERE b.viewer_id = ? AND b.type = 'TEMPORARY'
+         ORDER BY b.start_date DESC, b.name, b.id`,
+      )
+      .bind(viewerId, viewerId)
+      .all<OneTimeBudgetRow>(),
+    db
+      .prepare(
+        `SELECT b.reporting_currency AS currency, c.name,
+                SUM(e.converted_amount_minor - COALESCE((
+                  SELECT SUM(r.amount_minor) FROM refunds r
+                  WHERE r.expense_id = e.id AND r.viewer_id = e.viewer_id
+                ), 0)) AS spent_minor
+         FROM expenses e
+         JOIN budgets b ON b.id = e.budget_id AND b.viewer_id = e.viewer_id
+         JOIN categories c ON c.id = e.category_id AND c.viewer_id = e.viewer_id
+         WHERE e.viewer_id = ? AND b.type = 'TEMPORARY'
+         GROUP BY b.reporting_currency, c.name`,
+      )
+      .bind(viewerId)
+      .all<{ currency: string; name: string; spent_minor: number }>(),
+  ]);
+
+  const budgets = budgetRows.results.map(budgetTotals);
+  const currencies = new Map<string, OneTimeBudgetAnalysis['currencies'][number]>();
+  for (const budget of budgets) {
+    let totals = currencies.get(budget.currency);
+    if (!totals) {
+      totals = {
+        currency: budget.currency,
+        paidMinor: 0,
+        refundedMinor: 0,
+        spentMinor: 0,
+        categories: [],
+      };
+      currencies.set(budget.currency, totals);
+    }
+    totals.paidMinor += budget.grossSpentMinor;
+    totals.refundedMinor += budget.refundedMinor;
+    totals.spentMinor += budget.spentMinor;
+  }
+
+  for (const category of categoryRows.results) {
+    currencies.get(category.currency)?.categories.push({
+      name: category.name,
+      spentMinor: Number(category.spent_minor),
+    });
+  }
+
+  return {
+    budgets,
+    currencies: Array.from(currencies.values())
+      .sort((a, b) => a.currency.localeCompare(b.currency))
+      .map((totals) => ({ ...totals, categories: rankCategories(totals.categories) })),
+  };
 }
 
 export async function getYearAnalysis(
@@ -266,7 +366,7 @@ export async function getYearAnalysis(
            ORDER BY b.start_date ASC, b.name ASC`,
         )
         .bind(rangeStart, rangeEnd, rangeStart, rangeEnd, viewerId, rangeStart, `${year + 1}-01-01`)
-        .all<TripRow>(),
+        .all<OneTimeBudgetRow & { cash_flow_in_year_minor: number }>(),
     ]);
 
   const currencies = new Map<string, YearCurrencyAnalysis>();
@@ -319,24 +419,9 @@ export async function getYearAnalysis(
   }
 
   const trips: YearTripAnalysis[] = tripBudgetRows.results.map((trip) => {
-    const plannedMinor = Number(trip.amount_minor);
-    const grossSpentMinor = Number(trip.gross_spent_minor);
-    const refundedMinor = Number(trip.refunded_minor);
-    const spentMinor = Number(trip.spent_minor);
     getCurrency(trip.reporting_currency);
     return {
-      id: trip.id,
-      name: trip.name,
-      currency: trip.reporting_currency,
-      startDate: trip.start_date,
-      endDate: trip.end_date,
-      status: trip.status,
-      plannedMinor,
-      grossSpentMinor,
-      refundedMinor,
-      spentMinor,
-      remainingMinor: Math.max(plannedMinor - spentMinor, 0),
-      overspentMinor: Math.max(spentMinor - plannedMinor, 0),
+      ...budgetTotals(trip),
       cashFlowInYearMinor: Number(trip.cash_flow_in_year_minor),
     };
   });

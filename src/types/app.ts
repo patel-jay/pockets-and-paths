@@ -120,11 +120,7 @@ type YearSpendingBreakdown = {
   hasRecurringActivity: boolean;
   planned: Money;
   monthlySpent: Money;
-  standaloneSpent: Money;
-  standalonePaid: Money;
-  standaloneRefunded: Money;
   recurringCategories: YearCategoryTotal[];
-  standaloneCategories: YearCategoryTotal[];
 };
 
 export type YearMonthAnalysis = YearSpendingBreakdown & {
@@ -137,19 +133,28 @@ export type YearCurrencyAnalysis = YearSpendingBreakdown & {
   months: YearMonthAnalysis[];
 };
 
-export type YearStandaloneBudgetAnalysis = {
+export type OneTimeBudgetTotals = {
   id: string;
   name: string;
   currency: string;
   startDate: string;
   endDate: string | null;
   planned: Money;
-  grossSpent: Money;
-  refunded: Money;
   spent: Money;
   remaining: Money;
   overspent: Money;
   isOverBudget: boolean;
+};
+
+export type OneTimeBudgetAnalysis = {
+  budgets: OneTimeBudgetTotals[];
+  currencies: {
+    currency: string;
+    paid: Money;
+    refunded: Money;
+    spent: Money;
+    categories: YearCategoryTotal[];
+  }[];
 };
 
 export type YearAnalysis = {
@@ -158,5 +163,4 @@ export type YearAnalysis = {
   monthsIncluded: number;
   availableYears: number[];
   currencies: YearCurrencyAnalysis[];
-  standaloneBudgets: YearStandaloneBudgetAnalysis[];
 };

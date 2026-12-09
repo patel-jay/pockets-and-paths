@@ -1076,6 +1076,89 @@ test('separates recurring and standalone analysis without losing advance payment
       standalonePaid: { minor: '0' },
       standaloneRefunded: { minor: '2000' },
     });
+
+    const pastBudget = await createBudget(
+      'Past event',
+      'TEMPORARY',
+      '25000',
+      '2024-06-01',
+      '2024-06-05',
+    );
+    const allTime = await graphql<{
+      oneTimeBudgetAnalysis: {
+        budgets: {
+          id: string;
+          status: string;
+          planned: { minor: string };
+          spent: { minor: string };
+        }[];
+        currencies: {
+          currency: string;
+          paid: { minor: string };
+          refunded: { minor: string };
+          spent: { minor: string };
+        }[];
+      };
+    }>(
+      api,
+      `
+        {
+          oneTimeBudgetAnalysis {
+            budgets {
+              id
+              status
+              planned {
+                minor
+              }
+              spent {
+                minor
+              }
+            }
+            currencies {
+              currency
+              paid {
+                minor
+              }
+              refunded {
+                minor
+              }
+              spent {
+                minor
+              }
+              categories {
+                name
+                spent {
+                  minor
+                }
+              }
+            }
+          }
+        }
+      `,
+    );
+    expect(allTime.errors).toBeUndefined();
+    expect(allTime.data?.oneTimeBudgetAnalysis.budgets).toEqual(
+      expect.arrayContaining([
+        {
+          id: standalone.id,
+          status: 'ACTIVE',
+          planned: { minor: '50000' },
+          spent: { minor: '7000' },
+        },
+        { id: pastBudget.id, status: 'ACTIVE', planned: { minor: '25000' }, spent: { minor: '0' } },
+      ]),
+    );
+    expect(allTime.data?.oneTimeBudgetAnalysis.budgets.some(({ id }) => id === monthly.id)).toBe(
+      false,
+    );
+    expect(
+      allTime.data?.oneTimeBudgetAnalysis.currencies.find(({ currency }) => currency === 'SGD'),
+    ).toMatchObject({
+      paid: { minor: '9000' },
+      refunded: { minor: '2000' },
+      spent: { minor: '7000' },
+      categories: [{ name: 'Food', spent: { minor: '7000' } }],
+    });
   } finally {
     await api.dispose();
   }

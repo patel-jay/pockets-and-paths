@@ -5,6 +5,7 @@ import type {
   ExpenseImpact,
   ExpensePage,
   Profile,
+  OneTimeBudgetAnalysis,
   YearAnalysis,
 } from '../../types/app';
 import type {
@@ -151,22 +152,7 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
           monthlySpent {
             ...MoneyFields
           }
-          standaloneSpent: tripSpent {
-            ...MoneyFields
-          }
-          standalonePaid {
-            ...MoneyFields
-          }
-          standaloneRefunded {
-            ...MoneyFields
-          }
           recurringCategories {
-            name
-            spent {
-              ...MoneyFields
-            }
-          }
-          standaloneCategories {
             name
             spent {
               ...MoneyFields
@@ -182,59 +168,66 @@ export const yearAnalysisQuery = defineOperation<{ yearAnalysis: YearAnalysis },
             monthlySpent {
               ...MoneyFields
             }
-            standaloneSpent: tripSpent {
-              ...MoneyFields
-            }
-            standalonePaid {
-              ...MoneyFields
-            }
-            standaloneRefunded {
-              ...MoneyFields
-            }
             recurringCategories {
               name
               spent {
                 ...MoneyFields
               }
             }
-            standaloneCategories {
-              name
-              spent {
-                ...MoneyFields
-              }
-            }
           }
-        }
-        standaloneBudgets: trips {
-          id
-          name
-          currency
-          startDate
-          endDate
-          planned {
-            ...MoneyFields
-          }
-          grossSpent {
-            ...MoneyFields
-          }
-          refunded {
-            ...MoneyFields
-          }
-          spent {
-            ...MoneyFields
-          }
-          remaining {
-            ...MoneyFields
-          }
-          overspent {
-            ...MoneyFields
-          }
-          isOverBudget
         }
       }
     }
   `,
 );
+
+export const oneTimeBudgetAnalysisQuery = defineOperation<{
+  oneTimeBudgetAnalysis: OneTimeBudgetAnalysis;
+}>(/* GraphQL */ `
+  ${moneyFragment}
+  query OneTimeBudgetAnalysis {
+    oneTimeBudgetAnalysis {
+      budgets {
+        id
+        name
+        currency
+        startDate
+        endDate
+        planned {
+          ...MoneyFields
+        }
+        spent {
+          ...MoneyFields
+        }
+        remaining {
+          ...MoneyFields
+        }
+        overspent {
+          ...MoneyFields
+        }
+        isOverBudget
+      }
+      currencies {
+        currency
+        paid {
+          ...MoneyFields
+        }
+        refunded {
+          ...MoneyFields
+        }
+        spent {
+          ...MoneyFields
+        }
+        categories {
+          name
+          spent {
+            ...MoneyFields
+          }
+        }
+      }
+    }
+  }
+`);
 
 export const createBudgetMutation = defineOperation<
   { createBudget: Pick<Budget, 'id'> },

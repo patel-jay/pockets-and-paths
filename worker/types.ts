@@ -235,7 +235,7 @@ export interface YearCurrencyAnalysis {
   standaloneCategories: YearCategoryTotal[];
 }
 
-export interface YearTripAnalysis {
+export interface OneTimeBudgetTotals {
   id: string;
   name: string;
   currency: string;
@@ -248,6 +248,20 @@ export interface YearTripAnalysis {
   spentMinor: number;
   remainingMinor: number;
   overspentMinor: number;
+}
+
+export interface OneTimeBudgetAnalysis {
+  budgets: OneTimeBudgetTotals[];
+  currencies: {
+    currency: string;
+    paidMinor: number;
+    refundedMinor: number;
+    spentMinor: number;
+    categories: YearCategoryTotal[];
+  }[];
+}
+
+export interface YearTripAnalysis extends OneTimeBudgetTotals {
   cashFlowInYearMinor: number;
 }
 

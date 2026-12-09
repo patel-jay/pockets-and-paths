@@ -11,11 +11,10 @@ rewriting historical months.
 
 ## Period spending and full standalone budget totals answer different questions
 
-Yearly analysis has separate tabs for recurring and standalone budgets. Each tab groups period
-spending and categories by reporting currency and uses payment and refund dates. The recurring tab
-compares monthly plans with net spending. The standalone tab shows payments and refunds for the
-selected period, plus full totals for budgets that start in the selected year. An advance payment
-contributes to the period when it was made and to the full total for its budget.
+Budget analysis has separate tabs for monthly and one-time budgets. The monthly tab compares
+planned and net spending for the selected year and period. The one-time tab shows every budget
+regardless of start year, with all payments and refunds included in its totals. An advance payment
+appears in the full total for its budget as soon as it is recorded. Both tabs keep currencies separate.
 
 ## One currency belongs to a budget
 

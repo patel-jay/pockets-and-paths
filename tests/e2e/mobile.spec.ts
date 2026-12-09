@@ -115,7 +115,20 @@ test('keeps the complete budgeting flow usable at the minimum mobile width', asy
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await mobileNav.getByRole('link', { name: 'Analysis', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Budget analysis' })).toBeVisible();
+  const filters = page.getByRole('group', { name: 'Analysis period' });
+  const yearFilter = filters.getByRole('combobox', { name: 'Year' });
+  const periodFilter = filters.getByRole('combobox', { name: 'Period' });
+  await expect(yearFilter).toBeVisible();
+  const [yearBounds, periodBounds] = await Promise.all([
+    yearFilter.boundingBox(),
+    periodFilter.boundingBox(),
+  ]);
+  expect(yearBounds!.y).toBeCloseTo(periodBounds!.y);
+  expect(yearBounds!.height).toBeGreaterThanOrEqual(44);
+  expect(periodBounds!.height).toBeGreaterThanOrEqual(44);
+  expect(periodBounds!.x + periodBounds!.width).toBeLessThanOrEqual(320);
+
   for (const label of ['Monthly budgets', 'One-time budgets']) {
     const tab = page.getByRole('tab', { name: label });
     await tab.click();

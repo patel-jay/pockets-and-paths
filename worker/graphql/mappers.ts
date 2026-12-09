@@ -1,6 +1,15 @@
 import { optionalSpendingPosition, spendingPosition } from '../budget-math';
 import { getBudgetPhase, utcTodayIso } from '../../shared/budget-phase';
-import type { BudgetRow, CategoryRow, ExpenseRow, RefundRow, YearAnalysis } from '../types';
+import type {
+  BudgetRow,
+  CategoryRow,
+  ExpenseRow,
+  OneTimeBudgetAnalysis,
+  OneTimeBudgetTotals,
+  RefundRow,
+  YearAnalysis,
+  YearCategoryTotal,
+} from '../types';
 
 export function mapMoney(minor: number, currency: string) {
   return { minor: String(minor), currency };
@@ -105,16 +114,45 @@ export function mapBudget(budget: BudgetRow, today = utcTodayIso()) {
   };
 }
 
-export function mapYearAnalysis(analysis: YearAnalysis) {
-  const mapCategories = (
-    categories: Array<{ name: string; spentMinor: number }>,
-    currency: string,
-  ) =>
-    categories.map((category) => ({
-      name: category.name,
-      spent: mapMoney(category.spentMinor, currency),
-    }));
+function mapCategories(categories: YearCategoryTotal[], currency: string) {
+  return categories.map((category) => ({
+    name: category.name,
+    spent: mapMoney(category.spentMinor, currency),
+  }));
+}
 
+function mapOneTimeBudgetTotals(budget: OneTimeBudgetTotals) {
+  return {
+    id: budget.id,
+    name: budget.name,
+    currency: budget.currency,
+    startDate: budget.startDate,
+    endDate: budget.endDate,
+    status: budget.status,
+    planned: mapMoney(budget.plannedMinor, budget.currency),
+    grossSpent: mapMoney(budget.grossSpentMinor, budget.currency),
+    refunded: mapMoney(budget.refundedMinor, budget.currency),
+    spent: mapMoney(budget.spentMinor, budget.currency),
+    remaining: mapMoney(budget.remainingMinor, budget.currency),
+    overspent: mapMoney(budget.overspentMinor, budget.currency),
+    isOverBudget: budget.overspentMinor > 0,
+  };
+}
+
+export function mapOneTimeBudgetAnalysis(analysis: OneTimeBudgetAnalysis) {
+  return {
+    budgets: analysis.budgets.map(mapOneTimeBudgetTotals),
+    currencies: analysis.currencies.map((totals) => ({
+      currency: totals.currency,
+      paid: mapMoney(totals.paidMinor, totals.currency),
+      refunded: mapMoney(totals.refundedMinor, totals.currency),
+      spent: mapMoney(totals.spentMinor, totals.currency),
+      categories: mapCategories(totals.categories, totals.currency),
+    })),
+  };
+}
+
+export function mapYearAnalysis(analysis: YearAnalysis) {
   return {
     year: analysis.year,
     isCurrentYear: analysis.isCurrentYear,
@@ -150,19 +188,7 @@ export function mapYearAnalysis(analysis: YearAnalysis) {
       })),
     })),
     trips: analysis.trips.map((trip) => ({
-      id: trip.id,
-      name: trip.name,
-      currency: trip.currency,
-      startDate: trip.startDate,
-      endDate: trip.endDate,
-      status: trip.status,
-      planned: mapMoney(trip.plannedMinor, trip.currency),
-      grossSpent: mapMoney(trip.grossSpentMinor, trip.currency),
-      refunded: mapMoney(trip.refundedMinor, trip.currency),
-      spent: mapMoney(trip.spentMinor, trip.currency),
-      remaining: mapMoney(trip.remainingMinor, trip.currency),
-      overspent: mapMoney(trip.overspentMinor, trip.currency),
-      isOverBudget: trip.overspentMinor > 0,
+      ...mapOneTimeBudgetTotals(trip),
       cashFlowInYear: mapMoney(trip.cashFlowInYearMinor, trip.currency),
     })),
   };

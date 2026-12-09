@@ -12,6 +12,7 @@ import {
   getCategories,
   getExpenses,
   getExpensePage,
+  getOneTimeBudgetAnalysis,
   getProfile,
   getRefunds,
   getYearAnalysis,
@@ -45,6 +46,7 @@ import {
   mapCategory,
   mapExpense,
   mapMoney,
+  mapOneTimeBudgetAnalysis,
   mapRefund,
   mapYearAnalysis,
 } from './mappers';
@@ -91,6 +93,8 @@ export const schema = createSchema<RequestContext>({
       },
       yearAnalysis: async (_root, args: { year: number }, context) =>
         mapYearAnalysis(await getYearAnalysis(context.env.DB, context.viewerId, args.year)),
+      oneTimeBudgetAnalysis: async (_root, _args, context) =>
+        mapOneTimeBudgetAnalysis(await getOneTimeBudgetAnalysis(context.env.DB, context.viewerId)),
       dashboard: async (_root, _args, context) => {
         const [profile, budgets, recentExpenses] = await Promise.all([
           getProfile(context.env.DB, context.viewerId),

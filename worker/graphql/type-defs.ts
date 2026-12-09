@@ -185,6 +185,35 @@ export const typeDefs = /* GraphQL */ `
     trips: [YearTripAnalysis!]!
   }
 
+  type OneTimeBudgetTotals {
+    id: ID!
+    name: String!
+    currency: String!
+    startDate: String!
+    endDate: String
+    status: BudgetStatus!
+    planned: Money!
+    grossSpent: Money!
+    refunded: Money!
+    spent: Money!
+    remaining: Money!
+    overspent: Money!
+    isOverBudget: Boolean!
+  }
+
+  type OneTimeCurrencyAnalysis {
+    currency: String!
+    paid: Money!
+    refunded: Money!
+    spent: Money!
+    categories: [YearCategoryTotal!]!
+  }
+
+  type OneTimeBudgetAnalysis {
+    budgets: [OneTimeBudgetTotals!]!
+    currencies: [OneTimeCurrencyAnalysis!]!
+  }
+
   input CreateBudgetInput {
     name: String!
     type: BudgetType!
@@ -292,6 +321,7 @@ export const typeDefs = /* GraphQL */ `
     expenses(budgetId: ID, limit: Int = 100): [Expense!]!
     expensePage(filter: ExpenseFilterInput, first: Int = 25, after: String): ExpensePage!
     yearAnalysis(year: Int!): YearAnalysis!
+    oneTimeBudgetAnalysis: OneTimeBudgetAnalysis!
   }
 
   type Mutation {

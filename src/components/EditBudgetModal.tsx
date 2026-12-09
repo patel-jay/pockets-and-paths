@@ -49,6 +49,7 @@ export function EditBudgetModal({ budget, open, onClose }: Props) {
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
         queryClient.invalidateQueries({ queryKey: queryKeys.expenses }),
         queryClient.invalidateQueries({ queryKey: queryKeys.yearAnalyses }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.oneTimeBudgetAnalysis }),
       ]);
       onClose();
       if (action === 'archive') navigate('/budgets');

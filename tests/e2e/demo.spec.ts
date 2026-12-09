@@ -39,41 +39,128 @@ test('opens the isolated demo and reaches the primary budgeting flow', async ({ 
   await page.getByRole('button', { name: `Delete refund for ${refundedExpenseTitle}` }).click();
   await expect(page.getByText('Partially refunded', { exact: true })).toBeHidden();
 
+  await page.getByRole('button', { name: 'Record refund for Shinkansen tickets' }).click();
+  const tripRefund = page.getByRole('dialog', { name: 'Record refund' });
+  await tripRefund.getByRole('radio', { name: /Partial refund/ }).check();
+  await tripRefund.getByLabel(/Refund amount in/).fill('14200');
+  await tripRefund.getByRole('button', { name: 'Record partial refund' }).click();
+  await expect(tripRefund).toBeHidden();
+
+  const currentYear = new Date().getUTCFullYear();
+  const futureTrip = await page.request.post('/graphql', {
+    data: {
+      query:
+        'mutation CreateTrip($input: CreateBudgetInput!) { createBudget(input: $input) { id } }',
+      variables: {
+        input: {
+          name: 'Next-year getaway',
+          type: 'TEMPORARY',
+          currency: 'EUR',
+          amountMinor: '50000',
+          startDate: `${currentYear + 1}-07-01`,
+          endDate: `${currentYear + 1}-07-07`,
+        },
+      },
+    },
+  });
+  expect(await futureTrip.json()).toMatchObject({
+    data: { createBudget: { id: expect.any(String) } },
+  });
+
   await page.getByRole('link', { name: 'Budgets', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Analysis', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Yearly analysis' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Budget analysis' })).toBeVisible();
   const recurringTab = page.getByRole('tab', { name: 'Monthly budgets' });
   const standaloneTab = page.getByRole('tab', { name: 'One-time budgets' });
   await expect(recurringTab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Top monthly categories' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Full budget totals' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Plan vs. spending' })).toBeHidden();
 
-  const period = page.getByRole('combobox', { name: 'Period', exact: true });
+  const monthlyPanel = page.getByRole('tabpanel', { name: 'Monthly budgets' });
+  const filters = monthlyPanel.getByRole('group', { name: 'Analysis period' });
+  const period = filters.getByRole('combobox', { name: 'Period', exact: true });
+  await expect(filters).toBeVisible();
+  const [tabBounds, filterBounds] = await Promise.all([
+    page.getByRole('tablist', { name: 'Budget type' }).boundingBox(),
+    filters.boundingBox(),
+  ]);
+  expect(filterBounds!.y).toBeGreaterThanOrEqual(tabBounds!.y + tabBounds!.height);
+  expect(filterBounds!.width).toBeLessThan(320);
   const currentMonth = String((await period.locator('option').count()) - 1);
   await period.selectOption(currentMonth);
 
   await recurringTab.press('ArrowRight');
   await expect(standaloneTab).toBeFocused();
   await expect(standaloneTab).toHaveAttribute('aria-selected', 'true');
-  await expect(period).toHaveValue(currentMonth);
+  await expect(period).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Year', exact: true })).toHaveCount(0);
   const standalonePanel = page.getByRole('tabpanel', { name: 'One-time budgets' });
   await expect(
     standalonePanel.getByRole('heading', { name: 'Top one-time categories' }),
   ).toBeVisible();
-  await expect(standalonePanel.getByRole('heading', { name: 'Full budget totals' })).toBeVisible();
-  await expect(standalonePanel.getByRole('table').getByRole('row')).toHaveCount(2);
+  const comparison = standalonePanel.getByRole('region', { name: 'Plan vs. spending' });
+  await expect(comparison).toBeVisible();
+  const spendingDetails = standalonePanel.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Spending breakdown' }),
+  });
+  const jpy = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'JPY' });
+  await expect(spendingDetails.locator('.analysis-metric')).toHaveText([
+    `Payments${jpy.format(84_200)}`,
+    `Refunds${jpy.format(14_200)}`,
+    `Net spending${jpy.format(70_000)}`,
+  ]);
+  await expect(spendingDetails.getByRole('figure')).toHaveCount(0);
+  const categories = spendingDetails.locator('.analysis-categories');
+  await expect(categories.getByRole('listitem')).toHaveText([
+    `Stay${jpy.format(55_800)}`,
+    `Transport${jpy.format(14_200)}`,
+  ]);
+  await expect(categories.locator('.analysis-category-bar span')).toHaveCount(2);
   await expect(page.getByRole('heading', { name: 'Top monthly categories' })).toBeHidden();
 
-  const now = new Date();
-  const journeyStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 12));
-  await page
-    .getByRole('combobox', { name: 'Year', exact: true })
-    .selectOption(String(journeyStart.getUTCFullYear()));
-  await expect(standalonePanel.getByRole('link', { name: 'Open Japan journey' })).toBeVisible();
-  await period.selectOption('1');
-  await expect(standalonePanel.getByRole('link', { name: 'Open Japan journey' })).toBeVisible();
+  await expect(comparison.getByRole('link', { name: 'Open Next-year getaway' })).toBeVisible();
+  await expect(
+    comparison.getByRole('figure', { name: 'EUR one-time budget plan vs. spending' }),
+  ).toBeVisible();
+  const trip = comparison.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Japan journey' }),
+  });
+  const chart = comparison.getByRole('figure', { name: 'JPY one-time budget plan vs. spending' });
+  await expect(chart.getByText('Planned', { exact: true })).toBeVisible();
+  await expect(chart.getByText('Spent', { exact: true })).toBeVisible();
+  await expect(chart.getByText('Refunds', { exact: true })).toHaveCount(0);
+  await expect(trip.getByRole('link', { name: 'Open Japan journey' })).toBeVisible();
+  const values = trip.locator('dd');
+  const expectedValues = [320_000, 70_000, 250_000].map((amount) => jpy.format(amount));
+  await expect(trip.locator('dt')).toHaveText(['Planned', 'Spent', 'Remaining']);
+  await expect(values).toHaveText(expectedValues);
+  await expect(trip.getByText('Refunds', { exact: true })).toHaveCount(0);
+
+  const layout = async () => {
+    const [plot, card] = await Promise.all([chart.boundingBox(), trip.boundingBox()]);
+    return plot && card
+      ? { inline: plot.x + plot.width <= card.x, stacked: plot.y + plot.height <= card.y }
+      : null;
+  };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(layout).toMatchObject({ inline: true });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect.poll(layout).toMatchObject({ stacked: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await recurringTab.click();
+  await expect(period).toHaveValue(currentMonth);
+  const year = page.getByRole('combobox', { name: 'Year', exact: true });
+  await year.selectOption(String(currentYear + 1));
+  await expect(year).toHaveValue(String(currentYear + 1));
+  await standaloneTab.click();
+  await expect(comparison.getByRole('link', { name: 'Open Next-year getaway' })).toBeVisible();
+  await expect(values).toHaveText(expectedValues);
+  await expect(
+    spendingDetails.getByText(jpy.format(14_200), { exact: true }).first(),
+  ).toBeVisible();
 
   await page.getByRole('link', { name: 'Budgets', exact: true }).first().click();
 
