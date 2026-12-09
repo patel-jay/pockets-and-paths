@@ -7,9 +7,24 @@
 [![CI](https://github.com/patel-jay/pockets-and-paths/actions/workflows/ci.yml/badge.svg)](https://github.com/patel-jay/pockets-and-paths/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2e7064.svg)](LICENSE)
 
-A multi-currency budget planner for everyday life and temporary journeys.
+A personal budget planner for everyday spending, trips, and events.
 
-Pockets & Paths lets one person run a recurring monthly plan alongside any number of fixed-date budgets for trips, events, relocations, or other temporary chapters. Each budget owns one currency, and every expense inside it uses that currency automatically.
+Plan your monthly expenses alongside one-time budgets. Keep each budget in its own currency,
+record expenses and refunds, and compare what you planned with what you spent.
+
+## Try the live demo
+
+**[Open the Pockets & Paths demo](https://pockets-and-paths-demo.app-26.workers.dev/)**
+
+Click **Enter demo** to open a sample monthly budget and a Japan trip budget. The sign-in details
+are already filled in.
+
+- Open **Budgets** to explore a monthly budget in INR and a trip budget in JPY.
+- In **Expenses**, add a sample purchase or record a refund on an existing expense.
+- Open **Analysis** to compare planned and actual spending. Filter monthly budgets by year and
+  period, or see full totals for one-time budgets.
+
+Your changes are saved for this browser. To start over, use **Settings → Reset demo data**.
 
 ![Pockets & Paths dashboard showing concurrent monthly and temporary budgets](docs/images/dashboard.png)
 
@@ -32,7 +47,6 @@ Pockets & Paths lets one person run a recurring monthly plan alongside any numbe
 - Budget analysis compares planned and actual spending. Monthly budgets have year and period
   filters. One-time budgets show full totals and top categories across all dates.
 - Responsive SPA navigation and an installable PWA shell work across phones and larger screens.
-- A dummy login opens an isolated, cookie-backed demo profile for each browser, with logout and reset controls.
 - Invite-only personal accounts keep durable data available across devices without opening public registration.
 - CSV and JSON downloads make routine analysis and personal backups straightforward.
 
@@ -62,7 +76,8 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:4173` on the development computer. The development command applies pending D1 migrations before starting. Sign in with `demo@pocketsandpaths.app` and password `pathfinder`; the Worker seeds a realistic monthly budget plus a temporary Japan budget for each isolated browser session.
+Open `http://127.0.0.1:4173` on the development computer. The development command applies pending
+local D1 migrations before starting. Click **Enter demo** to load the same sample budgets locally.
 
 For local personal-account testing, copy `.dev.vars.example` to `.dev.vars`. The checked-in example uses Cloudflare's published Turnstile test keys; choose your own local invite code and long authentication pepper. Registration creates an empty personal profile rather than copying the demo data.
 
@@ -102,10 +117,9 @@ Overall-budget progress can exceed 100%; remaining and overspent amounts are sep
 
 ## Deployment outline
 
-The repository includes separate Cloudflare Worker configurations for a public demo and a private
-personal deployment. Each needs its own D1 database; no production resources or secrets are
-committed. Follow the [deployment and backup guide](docs/deployment.md) to create the databases,
-apply migrations, register the owner once, close registration, and keep restorable exports.
+The public demo and personal app run as separate Cloudflare Workers, each with its own D1
+database. To host your own copy, follow the [deployment and backup guide](docs/deployment.md) to
+create databases, apply migrations, set up your account, and export backups.
 
 The current release intentionally has no email verification or password-recovery workflow, so
 retain the account credentials and authentication secrets safely.
